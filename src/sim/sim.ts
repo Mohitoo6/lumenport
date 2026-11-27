@@ -591,6 +591,22 @@ export class Sim {
         this.events.emit('metroChanged', null);
         return { ok: true, cost: plan.cost };
       }
+      case 'metroBetween': {
+        const at = ([i, j]: [number, number]): number => (i >= 0 && j >= 0 && i < MAP && j < MAP ? s.buildingCell[j * MAP + i]! : -1);
+        const a = at(cmd.a);
+        const b = at(cmd.b);
+        if (a < 0 || b < 0 || s.buildings[a]?.kind !== FacilityKind.MetroStation || s.buildings[b]?.kind !== FacilityKind.MetroStation) return fail('No metro station there');
+        // Stations a plan has just placed are still going up: the line is laid with them.
+        const plan = planMetro(s, a, b, [], true);
+        if (!plan.ok) return fail(plan.reason);
+        if (!s.sandbox && s.funds < plan.cost) return fail(`Not enough money: this line costs $${plan.cost.toLocaleString('en-US')}`);
+        s.metro ??= emptyMetro();
+        s.metro.lines.push({ id: s.metro.lines.length, a, b, pts: plan.pts, length: Math.round(plan.length) });
+        if (!s.sandbox) s.funds -= plan.cost;
+        this.refreshFields();
+        this.events.emit('metroChanged', null);
+        return { ok: true, cost: plan.cost };
+      }
       case 'removeMetro': {
         const l = s.metro?.lines[cmd.line];
         if (!l) return fail('No metro line there');

@@ -7,6 +7,7 @@ import { cellMinHeight } from '../../sim/map/terrain';
 import { treeCount } from '../../sim/map/trees';
 import type { RoadPlan } from '../../sim/roads/plan';
 import { ROAD_SPECS, RoadType } from '../../sim/roads/types';
+import { METRO } from '../../sim/transit/metro';
 import type { Sim } from '../../sim/sim';
 import { reachesRoad } from '../../sim/zoning/lots';
 import { ZoneType, zoneCode, zoneType } from '../../sim/zoning/zones';
@@ -280,6 +281,65 @@ function busLine(sim: Sim, edgeId: number): Draft | null {
     x: (a.x + b.x) / 2,
     z: (a.z + b.z) / 2,
   };
+}
+
+/**
+ * A metro line past a jam that cannot simply be widened: a station on each side of the
+ * jammed road, a few hundred metres out along it, joined by an elevated line. Offered when
+ * widening is impossible or would knock down a block's worth of buildings. The viaduct
+ * runs above the streets, so it demolishes nothing; whether it can be built at all (tall
+ * buildings in the way) is checked on the fork like every other option.
+ */
+function metroLine(sim: Sim, edgeId: number): Draft | null {
+  const net = sim.state.roads;
+  const e = net.edges[edgeId];
+  if (!e) return null;
+  const a = net.nodes[e.a]!;
+  const b = net.nodes[e.b]!;
+  const len = Math.hypot(b.x - a.x, b.z - a.z);
+  if (len < 1) return null;
+  const ux = (b.x - a.x) / len;
+  const uz = (b.z - a.z) / len;
+  const mx = (a.x + b.x) / 2;
+  const mz = (a.z + b.z) / 2;
+  // Stations about 350 m out on either side of the middle of the jam.
+  const reach = Math.max(300, len / 2 + 120);
+  const near = (sx: number, sz: number): Site | undefined => sitesFor(sim, FacilityKind.MetroStation, sx, sz, 4, { radius: 26 })[0];
+  const sa = near(mx - ux * reach, mz - uz * reach);
+  const sb = near(mx + ux * reach, mz + uz * reach);
+  if (!sa || !sb) return null;
+  const cell = (s: Site): [number, number] => [s.x0 + (s.size >> 1), s.y0 + (s.size >> 1)];
+  const [ax, az] = [(sa.x0 + sa.size / 2) * CELL, (sa.y0 + sa.size / 2) * CELL];
+  const [bx, bz] = [(sb.x0 + sb.size / 2) * CELL, (sb.y0 + sb.size / 2) * CELL];
+  const span = Math.hypot(bx - ax, bz - az);
+  if (span < 250) return null;
+  const name = streetName(sim, edgeId);
+  const spec = FACILITIES[FacilityKind.MetroStation]!;
+  const lineCost = Math.round(METRO.baseCost + METRO.costPerMetre * span);
+  return {
+    title: `Build a metro line past ${name}`,
+    gist: `Two elevated stations about ${metres(span)} apart, one each side of the jam: riders leave the car at home, and nothing is demolished.`,
+    cost: spec.cost * 2 + lineCost,
+    hourly: spec.upkeep * 2 + Math.round(METRO.upkeepPerMetre * span),
+    facts: [
+      `Widening ${name} is not possible here without demolishing much of the street; a metro line runs above the roads instead.`,
+      `Two stations about ${metres(span)} apart, joined by a viaduct ${METRO.height} m up: residents within about ${metres(spec.radius * CELL)} of a station ride instead of driving.`,
+      'Fares pay back part of the running cost. It works best alongside bus stops that feed the stations.',
+    ],
+    actions: [
+      { type: 'placeFacility', kind: FacilityKind.MetroStation, x: sa.i, y: sa.j },
+      { type: 'placeFacility', kind: FacilityKind.MetroStation, x: sb.i, y: sb.j },
+      { type: 'metroBetween', a: cell(sa), b: cell(sb) },
+    ],
+    impact: { ...NO_IMPACT, green: true },
+    x: mx,
+    z: mz,
+  };
+}
+
+/** Widening that would knock down a block's worth of buildings (or cannot be done at all). */
+function widenIsCostly(w: Draft | null): boolean {
+  return !w || w.impact.displacedHomes >= 3 || w.impact.displacedResidents >= 40 || w.impact.jobsLost >= 40;
 }
 
 function flexHours(sim: Sim): Draft | null {
@@ -680,7 +740,12 @@ export function optionsFor(sim: Sim, issue: CityIssue): CouncilOption[] {
   switch (issue.kind) {
     case 'traffic': {
       const e = issue.edge ?? -1;
-      drafts = [widenRoad(sim, e), reliefRoad(sim, e), busLine(sim, e), flexHours(sim)].filter((d): d is Draft => d !== null);
+      const widen = widenRoad(sim, e);
+      // Where widening would flatten the street, a metro line over it takes the place of
+      // the staggered-hours policy, so the table stays at five options (and the prompt the
+      // same size).
+      const metro = widenIsCostly(widen) ? metroLine(sim, e) : null;
+      drafts = [widen, reliefRoad(sim, e), busLine(sim, e), metro ?? flexHours(sim)].filter((d): d is Draft => d !== null);
       break;
     }
     case 'power':

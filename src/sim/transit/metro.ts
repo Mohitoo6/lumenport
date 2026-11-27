@@ -114,6 +114,8 @@ export function planMetro(
   a: number,
   b: number,
   via: ReadonlyArray<readonly [number, number]>,
+  /** A plan that builds its own stations lays the line while they go up. */
+  unfinished = false,
 ): MetroPlan {
   const plan: MetroPlan = { ok: false, reason: '', pts: [], length: 0, cost: 0 };
   const sa = s.buildings[a];
@@ -126,7 +128,7 @@ export function planMetro(
     plan.reason = 'Pick a different station for the other end';
     return plan;
   }
-  if (sa.progress < 1 || sb.progress < 1) {
+  if (!unfinished && (sa.progress < 1 || sb.progress < 1)) {
     plan.reason = 'Wait for both stations to finish building';
     return plan;
   }

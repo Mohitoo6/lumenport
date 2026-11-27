@@ -14,6 +14,11 @@ export type Command =
   /** A metro line between two stations, bent through `via` points ([x, z] in metres). */
   | { type: 'buildMetro'; a: number; b: number; via: Array<[number, number]> }
   | { type: 'removeMetro'; line: number }
+  /**
+   * A metro line between the stations standing on two cells (i, j). Lets a plan place two
+   * stations and join them in one go without knowing the new buildings' ids in advance.
+   */
+  | { type: 'metroBetween'; a: [number, number]; b: [number, number] }
   /** Zones both sides of these road edges, as deep as lots can reach (or clears them with zone 0). */
   | { type: 'zoneAlong'; edges: number[]; zone: number }
   | { type: 'bulldozeBuilding'; id: number }

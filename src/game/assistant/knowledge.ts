@@ -105,7 +105,7 @@ ${facilities}
       id: 'traffic',
       about: /traffic|jam|congest|gridlock|rush|car|commut|ट्रैफिक|जाम|गाड़/i,
       text: `Traffic
-- Rush hours are about 9:00 and 18:00. Fixes: avenues, extra parallel streets, more junctions, mixing homes and jobs closer together, or the staggered-hours policy via the council.`,
+- Rush hours are about 9:00 and 18:00. Fixes: avenues, extra parallel streets, more junctions, mixing homes and jobs closer together, bus stops, or the staggered-hours policy via the council. Where widening a jammed street would demolish a block, the council offers a metro line over it instead (two stations, nothing demolished).`,
     },
     {
       id: 'council',
