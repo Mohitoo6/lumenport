@@ -99,6 +99,10 @@ off ([full report](docs/EVALUATION.md)):
   cloud spiral with lightning, interceptor missiles meeting drones) and rubble that is
   rebuilt over a few hours. Better-funded departments and an air defence base mean longer
   warnings and fewer losses. They can be switched off.
+- **Headquarters and landmarks:** an army headquarters, a disaster response centre, a
+  sanitation depot and a City Bank headquarters, each strengthening its department; and
+  landmarks that draw visitors: a clock tower, a statue square, a library, a giant wheel
+  that turns and lights up at night, a museum, a botanical garden and a planetarium.
 - **A living city:** traffic on every road with rush hours, buses and a metro on its
   viaduct, people on the pavements, Indian seasons (summer heat, monsoon rain, winter fog)
   on a day and night cycle, and an AI that reads all of it.

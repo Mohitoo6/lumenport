@@ -51,6 +51,15 @@ function footfall(b: Building, stations: Set<number>, stops: Set<number>): numbe
       return 9;
     case FacilityKind.IndoorStadium:
       return 10;
+    case FacilityKind.Museum:
+    case FacilityKind.Planetarium:
+    case FacilityKind.GiantWheel:
+    case FacilityKind.BotanicalGarden:
+      return 9;
+    case FacilityKind.Monument:
+    case FacilityKind.ClockTower:
+    case FacilityKind.Library:
+      return 5;
     case FacilityKind.PoliceHQ:
     case FacilityKind.FireHQ:
       return 2;

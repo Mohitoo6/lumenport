@@ -10,7 +10,7 @@ import { CitizenFeed, CouncilChamber, IssuesMenu, MinisterRequestCard } from './
 import { Inspector } from './council/Inspector';
 import { BankDepartments, BudgetReviewCard, HazardBanner, HazardReportCard } from './Hazards';
 import { AssistantButton, AssistantPanel } from './assistant/Assistant';
-import { CAMPUS_FACILITIES, FACILITIES, FacilityKind, POWER_FACILITIES, SERVICE_FACILITIES, TRANSIT_FACILITIES, WATER_FACILITIES } from '../sim/facilities';
+import { CAMPUS_FACILITIES, CIVIC_FACILITIES, FACILITIES, FacilityKind, LANDMARK_FACILITIES, POWER_FACILITIES, SERVICE_FACILITIES, TRANSIT_FACILITIES, WATER_FACILITIES } from '../sim/facilities';
 import type { Speed } from '../sim/state';
 import {
   IconAvenue,
@@ -359,6 +359,7 @@ function BankBudget(): JSX.Element {
         {row('Industrial tax', b.taxI, 1)}
         {(b.fares > 0 || b.transit > 0) && row('Transit fares', b.fares, 1)}
         {b.airport > 0 && row('Airport: trade, travel, tourists', b.airport, 1)}
+        {b.tourism > 0 && row('Tourism: visitors to the landmarks', b.tourism, 1)}
         {row('Road upkeep', b.roads, -1)}
         {row('Utilities', b.utilities, -1)}
         {row('Services', b.services, -1)}
@@ -766,6 +767,24 @@ function IconCampus(props: { size?: number }): JSX.Element {
   );
 }
 
+function IconCivic(props: { size?: number }): JSX.Element {
+  const s = props.size ?? 18;
+  return (
+    <svg width={s} height={s} viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2.5 6.5 9 2.5l6.5 4M3.5 15.5h11M4.5 8v5.5M7.5 8v5.5M10.5 8v5.5M13.5 8v5.5M2.5 15.5h13" />
+    </svg>
+  );
+}
+
+function IconLandmark(props: { size?: number }): JSX.Element {
+  const s = props.size ?? 18;
+  return (
+    <svg width={s} height={s} viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9 2.5v2M7.6 3.8h2.8M7.5 7.2a1.5 1.5 0 1 1 3 0V9h-3zM8 9l-.6 3.5h3.2L10 9M5.5 15.5l1-3h5l1 3zM3.5 15.5h11" />
+    </svg>
+  );
+}
+
 function IconSquare(): JSX.Element {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 1.8" aria-hidden="true">
@@ -790,11 +809,17 @@ function Toolbar(): JSX.Element {
         ? CAMPUS_FACILITIES
         : TRANSIT_FACILITIES.includes(fk as never)
           ? TRANSIT_FACILITIES
-          : SERVICE_FACILITIES;
+          : CIVIC_FACILITIES.includes(fk as never)
+            ? CIVIC_FACILITIES
+            : LANDMARK_FACILITIES.includes(fk as never)
+              ? LANDMARK_FACILITIES
+              : SERVICE_FACILITIES;
   const isPower = group === POWER_FACILITIES;
   const isWater = group === WATER_FACILITIES;
   const isService = group === SERVICE_FACILITIES;
   const isCampus = group === CAMPUS_FACILITIES;
+  const isCivic = group === CIVIC_FACILITIES;
+  const isLandmark = group === LANDMARK_FACILITIES;
   const isMetro = tool === 'metro' || (tool === 'place' && group === TRANSIT_FACILITIES);
   const zoneBtn = (type: number, label: string, icon: JSX.Element): JSX.Element => (
     <ToolButton
@@ -866,7 +891,7 @@ function Toolbar(): JSX.Element {
         <div class="panel options" role="group" aria-label="Facility">
           {group.map((k) => {
             const spec = FACILITIES[k]!;
-            const locked = !ui.sandbox.value && spec.minPopulation !== undefined && ui.population.value < spec.minPopulation;
+            const locked = !ui.sandbox.value && !ui.unlockAll.value && spec.minPopulation !== undefined && ui.population.value < spec.minPopulation;
             const label = `${spec.name} · ${usd(spec.cost)}${locked ? ` · from ${spec.minPopulation!.toLocaleString('en-US')} residents` : ''}`;
             return (
               <ToolButton key={k} active={fk === k} label={label} onClick={() => actions.setFacility(k)}>
@@ -903,6 +928,12 @@ function Toolbar(): JSX.Element {
         </ToolButton>
         <ToolButton active={isMetro} label="Transit" onClick={() => (isMetro ? actions.selectTool('none') : actions.setFacility(TRANSIT_FACILITIES[0]))}>
           <IconTrain size={18} />
+        </ToolButton>
+        <ToolButton active={tool === 'place' && isCivic} label="Civic" onClick={() => (tool === 'place' && isCivic ? actions.selectTool('none') : actions.setFacility(CIVIC_FACILITIES[0]))}>
+          <IconCivic size={18} />
+        </ToolButton>
+        <ToolButton active={tool === 'place' && isLandmark} label="Landmarks" onClick={() => (tool === 'place' && isLandmark ? actions.selectTool('none') : actions.setFacility(LANDMARK_FACILITIES[0]))}>
+          <IconLandmark size={18} />
         </ToolButton>
         <div class="toolbar-sep" />
         <ToolButton danger active={tool === 'bulldoze'} label="Bulldoze" hotkey="X" onClick={() => actions.selectTool(tool === 'bulldoze' ? 'none' : 'bulldoze')}>

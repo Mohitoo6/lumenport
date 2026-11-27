@@ -144,5 +144,25 @@ export function prosperity(happiness: number): number {
   return clamp(0.6 + 0.8 * happiness, 0.6, 1.4);
 }
 
+/** What each department's headquarters adds, once built. */
+export interface Headquarters {
+  army: boolean;
+  disaster: boolean;
+  sanitation: boolean;
+}
+
+export const HQ_BONUS = { defence: 0.2, preparedness: 0.25, pollution: 0.85, sanitationMood: 0.015 };
+
+/** Department effects with the headquarters the city has built. */
+export function withHeadquarters(e: DeptEffects, hq: Headquarters): DeptEffects {
+  return {
+    ...e,
+    defence: Math.min(1, e.defence + (hq.army ? HQ_BONUS.defence : 0)),
+    preparedness: Math.min(1, e.preparedness + (hq.disaster ? HQ_BONUS.preparedness : 0)),
+    pollution: e.pollution * (hq.sanitation ? HQ_BONUS.pollution : 1),
+    mood: e.mood + (hq.sanitation ? HQ_BONUS.sanitationMood : 0),
+  };
+}
+
 /** The year's budget review opens on the first day of this month (January). */
 export const BUDGET_MONTH = 0;

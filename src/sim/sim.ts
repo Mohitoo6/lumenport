@@ -6,7 +6,7 @@ import { demolishEdge, executePlan, executeUpgrade, planRoad, planUpgrade, type 
 import { LOAN_TIERS, creditView, loanOffer, cityBudget } from './economy/budget';
 import { economyStep, growthRateFor } from './economy/economy';
 import { advanceGoals, type Goal } from './goals';
-import { FacilityKind, findTownHallSite, isLandmark, lockedReason, planFacility, type FacilityPlan } from './facilities';
+import { FacilityKind, findTownHallSite, isLandmark, isUnique, lockedReason, planFacility, type FacilityPlan } from './facilities';
 import { ROAD_SPECS } from './roads/types';
 import { Fields } from './fields/fields';
 import { weatherAt, type Weather } from './seasons';
@@ -23,7 +23,7 @@ import { FACING_DX, FACING_DY } from './zoning/zones';
 import { createState, type GameState } from './state';
 import { advanceConstruction, buildFrontier, growthStep, lotRect, removeBuilding, spawnBuilding, type GrowthResult } from './zoning/growth';
 import type { Building } from './zoning/zones';
-import { DEPARTMENTS, deptEffects, sharesOf, type DeptEffects } from './economy/departments';
+import { DEPARTMENTS, deptEffects, sharesOf, withHeadquarters, type DeptEffects } from './economy/departments';
 import { RUIN_HOURS, emptyHazards, shockNow, startHazard, stepHazards, type Hazard, type HazardEnv, type HazardEvents, type HazardKind, type HazardRecord, type Ruin } from './hazards/hazards';
 import { dateOf } from './state';
 
@@ -117,7 +117,7 @@ export class Sim {
   replaceState(state: GameState): void {
     this.state = state;
     this.waterKnown = null;
-    this.dept = deptEffects(sharesOf(state));
+    this.dept = this.computeDept();
     this.weather = weatherAt(state.tick, state.seed);
     this.traffic.speedFactor = this.weather.roadSpeed;
     this.frontier = null;
@@ -192,7 +192,7 @@ export class Sim {
     // Stations on a metro line and stops on a bus line are the ones that serve anyone.
     const live = activeStations(s);
     for (const id of servedStops(this.busLines)) live.add(id);
-    this.dept = deptEffects(sharesOf(s));
+    this.dept = this.computeDept();
     const mood = this.fields.update(s.buildings, s.roads, s.roadCell, s.heights, this.traffic.density, s.tax, unemployment, st.congestion, live, this.dept);
     // The season colours the mood a little: festivals lift it, heat and cold wear on it.
     // An empty treasury means unpaid staff and patchy services: residents notice.
@@ -308,7 +308,9 @@ export class Sim {
   planFacility(kind: number, i: number, j: number): FacilityPlan {
     const plan = planFacility(this.state, kind, i, j);
     const locked = lockedReason(kind, this.state.stats.population, this.state.sandbox || !!this.state.unlockAll);
-    return locked ? { ...plan, ok: false, reason: locked } : plan;
+    if (locked) return { ...plan, ok: false, reason: locked };
+    if (isUnique(kind) && this.state.buildings.some((b) => b && b.kind === kind)) return { ...plan, ok: false, reason: 'The city already has one' };
+    return plan;
   }
 
   private grow(changed: number[]): void {
@@ -378,6 +380,13 @@ export class Sim {
     }
     if (zoned) this.events.emit('zonesChanged', { x0: r0x, y0: r0y, x1: r1x, y1: r1y });
     if (removed.length > 0) this.events.emit('buildingsChanged', { changed: [], removed });
+  }
+
+  /** The departments as funded, with the headquarters the city has finished. */
+  computeDept(): DeptEffects {
+    const s = this.state;
+    const has = (k: number): boolean => s.buildings.some((b) => b && b.kind === k && b.progress >= 1);
+    return withHeadquarters(deptEffects(sharesOf(s)), { army: has(FacilityKind.ArmyHQ), disaster: has(FacilityKind.DisasterHQ), sanitation: has(FacilityKind.SanitationHQ) });
   }
 
   /** What the hazards module needs to know about the city right now. */
@@ -657,7 +666,7 @@ export class Sim {
         return OK;
       }
       case 'placeFacility': {
-        if ((isLandmark(cmd.kind) || cmd.kind === FacilityKind.Airport) && s.buildings.some((b) => b && b.kind === cmd.kind)) return fail('The city already has one');
+        if (isUnique(cmd.kind) && s.buildings.some((b) => b && b.kind === cmd.kind)) return fail('The city already has one');
         const locked = lockedReason(cmd.kind, s.stats.population, s.sandbox || !!s.unlockAll);
         if (locked) return fail(locked);
         const plan = planFacility(s, cmd.kind, cmd.x, cmd.y);
@@ -701,7 +710,7 @@ export class Sim {
         const shares = sharesOf(s);
         shares[cmd.dept] = Math.max(spec.min, Math.min(spec.max, Math.round(cmd.share)));
         s.departments = shares;
-        this.dept = deptEffects(shares);
+        this.dept = this.computeDept();
         return OK;
       }
       case 'reviewBudget':

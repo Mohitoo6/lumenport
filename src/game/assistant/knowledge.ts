@@ -32,7 +32,7 @@ export interface ManualSection {
 const usd = (n: number): string => `$${n.toLocaleString('en-US')}`;
 
 const INTRO = `HOW THE GAME WORKS (Lumenport, a city builder; the player is the mayor)
-Toolbar at the bottom: Street, Avenue, Homes, Shops, Industry, De-zone, Power, Water, Services, Business (IT park, university, mall, multiplex, bazaar), Transit, Bulldoze. Top bar: date, speed, funds, population, happiness, demand bars, clock, Council button, Views (data overlays), Menu (M).
+Toolbar at the bottom: Street, Avenue, Homes, Shops, Industry, De-zone, Power, Water, Services, Business (IT park, university, mall, multiplex, bazaar), Transit, Civic (department headquarters, air defence base), Landmarks (clock tower, statue square, library, giant wheel, museum, botanical garden, planetarium), Bulldoze. Top bar: date, speed, funds, population, happiness, demand bars, clock, Council button, Views (data overlays), Menu (M).
 Time: one game hour takes a real minute at normal speed (speeds 2 and 3 are twice and four times as quick). The budget settles every hour, so every income and upkeep figure is per hour. A day is 24 hours with a rush at about 9:00 and 18:00. The calendar is the ordinary one (January to December, starting in March 2030); each day stands for a month. The weather follows India's seasons: summer heat in May and June, the monsoon in July and August, winter fog in January and February.
 Goals: the card at the top left gives the next goal (first street, homes, power, water, then population milestones, services, the council, transit, an airport). Each one reached pays a city grant, except in sandbox.`;
 
@@ -76,10 +76,12 @@ export function manualSections(): ManualSection[] {
     },
     {
       id: 'utilities',
-      about: /power|electric|water|plant|coal|wind|solar|tower|pump|clinic|hospital|school|police|fire|park|sport|cricket|stadium|ground|khel|service|facilit|pollut|crime|happi|खेल|क्रिकेट|स्टेडियम|bijli|paani|pani|बिजली|पानी|स्कूल|अस्पताल|पुलिस|प्रदूषण|खुश/i,
+      about: /power|electric|water|plant|coal|wind|solar|tower|pump|clinic|hospital|school|police|fire|park|sport|cricket|stadium|ground|khel|service|facilit|pollut|crime|happi|headquarter|hq|civic|bank|landmark|museum|planetar|statue|monument|library|clock|wheel|garden|touris|sanitat|garbage|army|संग्रहालय|मूर्ति|पुस्तकालय|घंटाघर|झूला|मुख्यालय|खेल|क्रिकेट|स्टेडियम|bijli|paani|pani|बिजली|पानी|स्कूल|अस्पताल|पुलिस|प्रदूषण|खुश/i,
       text: `Utilities and services (place with the Power, Water and Services menus; every facility needs a road in front, except the town hall)
 ${facilities}
-- Coal is cheap power but pollutes; wind and solar are clean but small. Pollution, crime and missing services lower happiness and land value.`,
+- Coal is cheap power but pollutes; wind and solar are clean but small. Pollution, crime and missing services lower happiness and land value.
+- Headquarters (one each): the army headquarters makes the defence budget go further, the disaster response centre gives longer warnings and fewer losses, the sanitation depot cleans the air city-wide, and the City Bank headquarters makes loans two points cheaper and lifts shop and office taxes 6%.
+- Landmarks (one each) lift the land around them and earn tourism: visitors spend more in a bigger, happier city (in full from 5,000 residents).`,
     },
     {
       id: 'money',

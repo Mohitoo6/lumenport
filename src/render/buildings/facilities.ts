@@ -46,6 +46,7 @@ import {
   type RGB,
 } from './common';
 import { fitBay, type Win } from './geo';
+import { armyHQ, bankHQ, botanicalGarden, clockTower, disasterHQ, giantWheelBase, library, monument, museum, planetarium, sanitationHQ } from './civic';
 
 const GRAVEL = mat(Layer.Concrete, [1.1, 1.08, 1.02], 2.5);
 const CHAIN_LINK = mat(Layer.Concrete, [0.7, 0.72, 0.74], 1);
@@ -2070,6 +2071,39 @@ export function facility(l: Lot, kind: number): void {
       break;
     case FacilityKind.DefenceBase:
       defenceBase(l);
+      break;
+    case FacilityKind.ArmyHQ:
+      armyHQ(l);
+      break;
+    case FacilityKind.DisasterHQ:
+      disasterHQ(l);
+      break;
+    case FacilityKind.SanitationHQ:
+      sanitationHQ(l);
+      break;
+    case FacilityKind.BankHQ:
+      bankHQ(l);
+      break;
+    case FacilityKind.Museum:
+      museum(l);
+      break;
+    case FacilityKind.Planetarium:
+      planetarium(l);
+      break;
+    case FacilityKind.Monument:
+      monument(l);
+      break;
+    case FacilityKind.GiantWheel:
+      giantWheelBase(l);
+      break;
+    case FacilityKind.BotanicalGarden:
+      botanicalGarden(l);
+      break;
+    case FacilityKind.Library:
+      library(l);
+      break;
+    case FacilityKind.ClockTower:
+      clockTower(l);
       break;
     default:
       park(l);

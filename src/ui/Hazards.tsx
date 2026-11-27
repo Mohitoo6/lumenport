@@ -205,7 +205,7 @@ export function BankDepartments(): JSX.Element | null {
             {d.bases > 0 ? ` (${d.bases} base${d.bases === 1 ? '' : 's'})` : ''}
           </span>
         </div>
-        {d.bases === 0 && <p class="muted menu-note">An air defence base (Services, from 1,500 residents) adds radar and missile batteries.</p>}
+        {d.bases === 0 && <p class="muted menu-note">An air defence base (Civic, from 1,500 residents) adds radar and missile batteries; the army headquarters makes the defence budget go further.</p>}
       </section>
       <section>
         <h3 class="label">Disasters and raids</h3>

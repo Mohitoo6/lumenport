@@ -41,6 +41,13 @@ export const LOAN_TIERS: readonly LoanTier[] = [
 export const DEBT_SERVICE_LIMIT = 0.35;
 /** Each loan the city already holds adds this to the interest rate of the next. */
 export const RISK_PREMIUM = 0.02;
+/** The city's own bank headquarters lends this much cheaper, and lifts shop and office taxes. */
+export const BANK_RATE_CUT = 0.02;
+export const BANK_TAX_BONUS = 1.06;
+/** Landmark visitors: the share of a landmark's full tourism a city of this size draws. */
+export function visitorShare(population: number): number {
+  return Math.max(0.2, Math.min(1.5, population / 5000));
+}
 
 export function loanPayment(t: LoanTier, rate = t.rate): number {
   return Math.round((t.amount * (1 + (rate * t.hours) / 12)) / t.hours);
@@ -49,6 +56,8 @@ export function loanPayment(t: LoanTier, rate = t.rate): number {
 /** What the bank looks at: the city's size and its hourly books as they stand. */
 export interface CreditView {
   population: number;
+  /** Points of interest the city's own bank headquarters takes off every loan. */
+  rateCut?: number;
   /** Hourly income before spending. */
   income: number;
   /** Hourly balance after spending, existing loan payments included. */
@@ -74,7 +83,7 @@ export interface LoanOffer {
 export function loanOffer(tier: number, city: CreditView): LoanOffer {
   const t = LOAN_TIERS[tier];
   if (!t) return { ok: false, reason: 'No such loan', rate: 0, payment: 0 };
-  const rate = t.rate + RISK_PREMIUM * city.loans.length;
+  const rate = Math.max(0.03, t.rate + RISK_PREMIUM * city.loans.length - (city.rateCut ?? 0));
   const payment = loanPayment(t, rate);
   const no = (reason: string): LoanOffer => ({ ok: false, reason, rate, payment });
   if (city.loans.some((l) => l.tier === tier)) return no('Already borrowed: repay it first');
@@ -119,7 +128,8 @@ export function creditRating(city: CreditView): CreditRating {
 /** The bank's view of a city as it stands now (or with `loans` in place of its own). */
 export function creditView(s: BudgetSource, loans: readonly Loan[] = s.loans): CreditView {
   const b = cityBudget(s, emptyReport(), s.stats, s.tax, loans);
-  return { population: s.stats.population, income: b.income, net: b.net, loans };
+  const bank = s.buildings.some((x) => x && x.kind === FacilityKind.BankHQ && x.progress >= 1);
+  return { population: s.stats.population, income: b.income, net: b.net, loans, rateCut: bank ? BANK_RATE_CUT : 0 };
 }
 
 /**
@@ -152,6 +162,8 @@ export interface BudgetReport {
   fares: number;
   /** The airport's earnings: cargo from exports, passenger fees and tourist spending. */
   airport: number;
+  /** Visitors' spending at the city's landmarks. */
+  tourism: number;
   loans: number;
   /** The departments' shares of income (see departments.ts), and their total. */
   defence: number;
@@ -178,6 +190,7 @@ export function emptyReport(): BudgetReport {
     transit: 0,
     fares: 0,
     airport: 0,
+    tourism: 0,
     loans: 0,
     defence: 0,
     disaster: 0,
@@ -231,8 +244,12 @@ export function projectBudget(
   let services = 0;
   let transit = 0;
   let airport = false;
+  let bank = false;
+  let sights = 0;
   for (const b of buildings) {
     if (!b) continue;
+    if (b.kind === FacilityKind.BankHQ && b.progress >= 1) bank = true;
+    if (b.kind !== 0 && b.progress >= 1) sights += FACILITIES[b.kind]?.tourism ?? 0;
     if (b.kind === FacilityKind.Airport && b.progress >= 1) airport = true;
     if (b.kind !== 0) {
       const spec = FACILITIES[b.kind]!;
@@ -257,7 +274,7 @@ export function projectBudget(
   const p = prosperity(stats.happiness ?? 0.5);
   out.prosperity = p;
   out.taxR = Math.round(stats.population * TAX_BASE.r * tax[1]! * p);
-  out.taxC = Math.round(workersC * TAX_BASE.c * tax[2]! * p);
+  out.taxC = Math.round(workersC * TAX_BASE.c * tax[2]! * p * (bank ? BANK_TAX_BONUS : 1));
   out.taxI = Math.round(workersI * TAX_BASE.i * tax[3]! * p);
   out.roads = Math.round(roadCost);
   out.utilities = utilities;
@@ -267,7 +284,8 @@ export function projectBudget(
   out.fares = Math.round((stats.metroRiders ?? 0) * METRO.fare + (stats.busRiders ?? 0) * BUS.fare);
   out.loans = loanCost;
   out.airport = airport ? Math.round(workersI * AIRPORT.cargo + stats.population * AIRPORT.passengers + workersC * AIRPORT.tourism) : 0;
-  out.income = out.taxR + out.taxC + out.taxI + out.fares + out.airport;
+  out.tourism = Math.round(sights * visitorShare(stats.population) * p);
+  out.income = out.taxR + out.taxC + out.taxI + out.fares + out.airport + out.tourism;
   // Each department takes its share of the hour's income.
   const shares = sharesOf({ departments: departments ? [...departments] : undefined });
   const take = (i: number): number => Math.round((out.income * shares[i]!) / 100);

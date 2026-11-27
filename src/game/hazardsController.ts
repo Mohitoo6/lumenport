@@ -280,6 +280,7 @@ export class HazardsController {
       year: dateOf(s.tick).year,
     };
     ui.disastersOn.value = !s.disastersOff;
+    ui.unlockAll.value = !!s.unlockAll;
   }
 }
 

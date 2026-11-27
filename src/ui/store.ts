@@ -202,6 +202,8 @@ export const ui = {
   /** Whole-road zoning, unlocked by a developer code in this browser. */
   alongRoad: signal(false),
   disastersOn: signal(true),
+  /** A developer code unlocked every building in this city. */
+  unlockAll: signal(false),
   /** The treasury at the end of each recent game hour, oldest first (this visit only). */
   fundsHistory: signal<number[]>([]),
   happiness: signal(0.5),

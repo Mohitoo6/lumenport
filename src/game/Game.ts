@@ -46,7 +46,8 @@ import type { Command, CommandResult } from '../sim/commands';
 import { LOAN_TIERS, creditView, emptyReport, loanOffer, cityBudget } from '../sim/economy/budget';
 import { alongRoadUnlocked, cheatAction, unlockAlongRoad } from './cheats';
 import { HazardsController } from './hazardsController';
-import { AirTaxis } from '../render/hazards/airTaxis';
+import { Birds } from '../render/props/birds';
+import { GiantWheels } from '../render/buildings/giantWheel';
 import { HAZARD_NAMES } from '../sim/hazards/hazards';
 import { capacityOf } from '../sim/economy/capacity';
 import { FACILITIES, FacilityKind, Service } from '../sim/facilities';
@@ -122,7 +123,8 @@ export class Game {
   private people: Pedestrians | null = null;
   /** Disasters and raids: effects, alarms, the alert banner. */
   hazards!: HazardsController;
-  private airTaxis: AirTaxis | null = null;
+  private birds: Birds | null = null;
+  private wheels: GiantWheels | null = null;
   /** A sky set by a script (for screenshots), instead of the one the calendar gives. */
   private heldSky: Sky | null = null;
   /** The weather a script asked to show in the top bar along with `heldSky`. */
@@ -789,9 +791,13 @@ export class Game {
     this.metro?.update(dt * Math.min(state.speed, 2), this.atmosphere.night);
     this.planes ??= new Planes(this.engine.scene);
     this.planes.update(state, state.speed === 0 ? 1 : Math.min(1, this.acc / TICK_MS));
-    // Air taxis over the busy blocks of a big city (not in scripted screenshots).
-    this.airTaxis ??= new AirTaxis(this.engine.scene);
-    this.airTaxis.update(state, dt * SPEED_FACTOR[state.speed], this.atmosphere.night, this.options.shots || cine);
+    // Birds by day (not at night, in storms or in scripted screenshots).
+    this.birds ??= new Birds(this.engine.scene);
+    this.birds.update({ x: this.rig.pose.x, z: this.rig.pose.z }, this.rig.focusY, dt * Math.min(1, SPEED_FACTOR[state.speed]), this.options.shots || cine || this.atmosphere.night > 0.55 || (sky?.rain ?? 0) > 0.5);
+    // Giant wheels turn at game speed and light up at night.
+    this.wheels ??= new GiantWheels(this.engine.scene);
+    this.wheels.sync(state.buildings);
+    this.wheels.update(dt * SPEED_FACTOR[state.speed], this.atmosphere.night);
     // People on the pavements, near the camera only. They walk at game speed.
     this.people ??= new Pedestrians(this.engine.scene);
     if (!cine) this.people.update(this.sim, { x: this.rig.pose.x, z: this.rig.pose.z }, this.rig.pose.dist, this.simHour(), sky?.rain ?? 0, dt * SPEED_FACTOR[state.speed]);

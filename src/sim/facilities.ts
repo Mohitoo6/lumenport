@@ -41,6 +41,19 @@ export const enum FacilityKind {
   IndoorStadium = 24,
   /** An air defence base: radar, missile batteries and the city regiment. */
   DefenceBase = 25,
+  /** Headquarters of the city's departments: one of each per city. */
+  ArmyHQ = 26,
+  DisasterHQ = 27,
+  SanitationHQ = 28,
+  BankHQ = 29,
+  /** Landmarks: they lift the land around them and draw visitors who spend money. */
+  Museum = 30,
+  Planetarium = 31,
+  Monument = 32,
+  GiantWheel = 33,
+  BotanicalGarden = 34,
+  Library = 35,
+  ClockTower = 36,
 }
 
 /** Which coverage layer a service facility feeds. */
@@ -89,6 +102,10 @@ export interface FacilitySpec {
   maxRelief?: number;
   /** The bigger buildings of a service unlock when the city reaches this many residents. */
   minPopulation?: number;
+  /** Only one per city (headquarters, landmarks). */
+  unique?: boolean;
+  /** Visitors' spending an hour in a city of 5,000 happy-enough residents (landmarks). */
+  tourism?: number;
 }
 
 export const FACILITIES: Record<number, FacilitySpec> = {
@@ -116,6 +133,17 @@ export const FACILITIES: Record<number, FacilitySpec> = {
   [FacilityKind.Hospital]: { name: 'Hospital', size: 5, length: 6, cost: 24000, upkeep: 950, power: 0, water: 0, needsShore: false, blurb: 'A large multi-speciality hospital: health cover for a whole district, an emergency wing and jobs for doctors and nurses.', service: Service.Health, radius: 80, jobs: 220, minPopulation: 2000 },
   [FacilityKind.IndoorStadium]: { name: 'Indoor stadium', size: 10, cost: 30000, upkeep: 560, power: 0, water: 0, needsShore: false, blurb: 'A domed arena for kabaddi, badminton and concerts: lifts happiness and land value across the district, draws crowds at night and gives 90 jobs.', service: Service.Park, radius: 42, jobs: 90, maxRelief: 7, minPopulation: 5000 },
   [FacilityKind.DefenceBase]: { name: 'Air defence base', size: 6, cost: 26000, upkeep: 700, power: 0, water: 0, needsShore: false, blurb: 'Radar dome, missile batteries and the city regiment: earlier raid warnings and more attacking drones shot down. 80 jobs.', service: Service.None, radius: 0, jobs: 80, budget: 'service', minPopulation: 1500 },
+  [FacilityKind.ArmyHQ]: { name: 'Army headquarters', size: 6, cost: 38000, upkeep: 900, power: 0, water: 0, needsShore: false, blurb: 'Command of the city regiment, with a parade ground and barracks: the defence budget goes further (more drones shot down, earlier warnings). 150 jobs.', service: Service.None, radius: 0, jobs: 150, budget: 'service', minPopulation: 4000, unique: true },
+  [FacilityKind.DisasterHQ]: { name: 'Disaster response centre', size: 4, cost: 18000, upkeep: 600, power: 0, water: 0, needsShore: false, blurb: 'Control room, rescue teams, boats and a helipad: longer disaster warnings and fewer buildings lost. 70 jobs.', service: Service.None, radius: 0, jobs: 70, budget: 'service', minPopulation: 1200, unique: true },
+  [FacilityKind.SanitationHQ]: { name: 'Sanitation depot', size: 5, cost: 15000, upkeep: 500, power: 0, water: 0, needsShore: false, blurb: 'Garbage trucks, a recycling shed and the cleaning department\u2019s offices: cleaner air across the city and happier residents. 120 jobs.', service: Service.None, radius: 0, jobs: 120, budget: 'service', minPopulation: 1000, unique: true },
+  [FacilityKind.BankHQ]: { name: 'City Bank headquarters', size: 4, cost: 30000, upkeep: 300, power: 0, water: 0, needsShore: false, blurb: 'A grand columned bank: loans two points cheaper, shop and office taxes up 6%, and 200 well-paid jobs.', service: Service.None, radius: 0, jobs: 200, budget: 'service', minPopulation: 2500, unique: true },
+  [FacilityKind.Museum]: { name: 'City museum', size: 5, length: 6, cost: 24000, upkeep: 350, power: 0, water: 0, needsShore: false, blurb: 'Galleries of the city\u2019s history and art behind a stone colonnade: draws visitors and lifts the district.', service: Service.Park, radius: 34, jobs: 40, budget: 'service', minPopulation: 2000, unique: true, tourism: 420 },
+  [FacilityKind.Planetarium]: { name: 'Planetarium', size: 4, cost: 28000, upkeep: 380, power: 0, water: 0, needsShore: false, blurb: 'A domed sky theatre with an observatory: school trips and evening shows bring visitors.', service: Service.Park, radius: 30, jobs: 30, budget: 'service', minPopulation: 3500, unique: true, tourism: 480 },
+  [FacilityKind.Monument]: { name: 'Statue square', size: 3, cost: 9000, upkeep: 40, power: 0, water: 0, needsShore: false, blurb: 'A bronze lamp-bearer, the city of light\u2019s statue, on a tall plinth with fountains: a meeting place that lifts the land around it.', service: Service.Park, radius: 22, budget: 'service', unique: true, tourism: 150 },
+  [FacilityKind.GiantWheel]: { name: 'Giant wheel', size: 5, cost: 16000, upkeep: 260, power: 0, water: 0, needsShore: false, blurb: 'A turning giant wheel among fair stalls and food carts: families come from all over the city. Lit at night.', service: Service.Park, radius: 28, jobs: 25, budget: 'service', minPopulation: 1500, unique: true, tourism: 380 },
+  [FacilityKind.BotanicalGarden]: { name: 'Botanical garden', size: 6, cost: 14000, upkeep: 220, power: 0, water: 0, needsShore: false, blurb: 'A Victorian glasshouse, flower beds, a lotus pond and shady trees: cleaner air and calm.', service: Service.Park, radius: 36, jobs: 30, budget: 'service', minPopulation: 2500, unique: true, tourism: 300 },
+  [FacilityKind.Library]: { name: 'Central library', size: 4, cost: 9000, upkeep: 260, power: 0, water: 0, needsShore: false, blurb: 'Reading halls under a sandstone front: education for a wide area, and quiet.', service: Service.Education, radius: 55, jobs: 25, minPopulation: 800, unique: true },
+  [FacilityKind.ClockTower]: { name: 'Clock tower', size: 2, cost: 4500, upkeep: 20, power: 0, water: 0, needsShore: false, blurb: 'A ghanta ghar with four lit clock faces: the town\u2019s meeting point.', service: Service.Park, radius: 16, budget: 'service', unique: true, tourism: 60 },
   [FacilityKind.TownHall]: { name: 'Town Hall', size: 4, cost: 0, upkeep: 0, power: 0, water: 0, needsShore: false, blurb: 'Seat of the city council. A civic square that lifts the land around it.', service: Service.Park, radius: 22, landmark: true },
 };
 
@@ -136,8 +164,17 @@ export const SERVICE_FACILITIES = [
   FacilityKind.Park,
   FacilityKind.SportsGround,
   FacilityKind.IndoorStadium,
-  FacilityKind.DefenceBase,
 ] as const;
+
+/** Department headquarters and the air defence base (toolbar: Civic). */
+export const CIVIC_FACILITIES = [FacilityKind.ArmyHQ, FacilityKind.DefenceBase, FacilityKind.DisasterHQ, FacilityKind.SanitationHQ, FacilityKind.BankHQ] as const;
+/** Landmarks (toolbar: Landmarks). */
+export const LANDMARK_FACILITIES = [FacilityKind.ClockTower, FacilityKind.Monument, FacilityKind.Library, FacilityKind.GiantWheel, FacilityKind.Museum, FacilityKind.BotanicalGarden, FacilityKind.Planetarium] as const;
+
+/** True if a city may have only one of these. */
+export function isUnique(kind: number): boolean {
+  return FACILITIES[kind]?.unique === true || isLandmark(kind) || kind === FacilityKind.Airport;
+}
 
 /** Every building of a kind of service, small and big: what counts as "a police station". */
 export const POLICE_KINDS: readonly number[] = [FacilityKind.Police, FacilityKind.PoliceHQ];

@@ -88,6 +88,18 @@ describe('the mall, multiplex, bazaar, headquarters and indoor stadium', () => {
       [FacilityKind.FireHQ, 4, 4, 6000],
       [FacilityKind.IndoorStadium, 10, 10, 9000],
       [FacilityKind.DefenceBase, 6, 6, 8000],
+      [FacilityKind.ArmyHQ, 6, 6, 9000],
+      [FacilityKind.DisasterHQ, 4, 4, 7000],
+      [FacilityKind.SanitationHQ, 5, 5, 7000],
+      [FacilityKind.BankHQ, 4, 4, 7000],
+      [FacilityKind.Museum, 6, 5, 9000],
+      [FacilityKind.Museum, 5, 6, 9000],
+      [FacilityKind.Planetarium, 4, 4, 9000],
+      [FacilityKind.Monument, 3, 3, 6000],
+      [FacilityKind.GiantWheel, 5, 5, 6000],
+      [FacilityKind.BotanicalGarden, 6, 6, 9000],
+      [FacilityKind.Library, 4, 4, 7000],
+      [FacilityKind.ClockTower, 2, 2, 5000],
     ];
     for (const [kind, w, h, budget] of cases) {
       for (const facing of [Facing.North, Facing.East, Facing.South, Facing.West]) {
