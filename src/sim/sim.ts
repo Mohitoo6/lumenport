@@ -3,7 +3,7 @@ import { Rng } from '../core/rng';
 import { Emitter } from '../core/events';
 import { OK, fail, type Command, type CommandResult } from './commands';
 import { demolishEdge, executePlan, executeUpgrade, planRoad, planUpgrade, type UpgradePlan, type RoadChange, type RoadPlan, type RoadRequest } from './roads/plan';
-import { LOAN_TIERS, creditView, loanOffer, projectBudget } from './economy/budget';
+import { LOAN_TIERS, creditView, loanOffer, cityBudget } from './economy/budget';
 import { economyStep, growthRateFor } from './economy/economy';
 import { advanceGoals, type Goal } from './goals';
 import { FacilityKind, findTownHallSite, isLandmark, lockedReason, planFacility, type FacilityPlan } from './facilities';
@@ -23,6 +23,9 @@ import { FACING_DX, FACING_DY } from './zoning/zones';
 import { createState, type GameState } from './state';
 import { advanceConstruction, buildFrontier, growthStep, lotRect, removeBuilding, spawnBuilding, type GrowthResult } from './zoning/growth';
 import type { Building } from './zoning/zones';
+import { DEPARTMENTS, deptEffects, sharesOf, type DeptEffects } from './economy/departments';
+import { RUIN_HOURS, emptyHazards, shockNow, startHazard, stepHazards, type Hazard, type HazardEnv, type HazardEvents, type HazardKind, type HazardRecord, type Ruin } from './hazards/hazards';
+import { dateOf } from './state';
 
 export interface CellRect {
   x0: number;
@@ -57,6 +60,12 @@ export type SimEvents = {
   stateReplaced: null;
   /** Metro lines were added or removed. */
   metroChanged: null;
+  /** A disaster or raid is coming (warning), has arrived, or is over. */
+  hazardWarned: Hazard;
+  hazardStruck: Hazard;
+  hazardEnded: HazardRecord;
+  /** January: the year's department budget is open for review. Payload: the year. */
+  budgetReview: number;
 };
 
 /**
@@ -87,6 +96,11 @@ export class Sim {
   /** Cached list of cells where a building could start; null means it must be rebuilt. */
   private frontier: number[] | null = null;
   private readonly changedIds: number[] = [];
+  /** What the departments do, as funded now. Derived, never saved. */
+  dept: DeptEffects = deptEffects(sharesOf({}));
+  /** Automatic disasters can be held off by scripts (tests, screenshots) without touching the save. */
+  autoHazards = true;
+  private readonly hazardOut: HazardEvents = { warned: null, struck: null, ended: null };
 
   constructor(state: GameState) {
     this.state = state;
@@ -102,6 +116,8 @@ export class Sim {
 
   replaceState(state: GameState): void {
     this.state = state;
+    this.waterKnown = null;
+    this.dept = deptEffects(sharesOf(state));
     this.weather = weatherAt(state.tick, state.seed);
     this.traffic.speedFactor = this.weather.roadSpeed;
     this.frontier = null;
@@ -138,6 +154,8 @@ export class Sim {
     if (changed.length > 0) this.events.emit('buildingsChanged', { changed: changed.slice(), removed: [] });
 
     this.traffic.tick();
+    if (s.tick % 4 === 0) this.stepHazards();
+    if (s.tick % 40 === 0) this.clearRuins();
 
     if (newStep) {
       const step = s.tick / TICKS_PER_STEP;
@@ -151,7 +169,12 @@ export class Sim {
       // The budget settles on the hour.
       if (s.tick % TICKS_PER_HOUR === 0) this.settleBudget(s.tick / TICKS_PER_HOUR);
       // The day turns at midnight; a city is founded at START_HOUR.
-      if ((s.tick + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY === 0) this.events.emit('dayPassed', (s.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
+      if ((s.tick + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY === 0) {
+        this.events.emit('dayPassed', (s.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
+        // Each January the year's budget comes up for review.
+        const d = dateOf(s.tick);
+        if (d.month === 0 && (s.budgetYear ?? 0) < d.year) this.events.emit('budgetReview', d.year);
+      }
     }
   }
 
@@ -169,11 +192,15 @@ export class Sim {
     // Stations on a metro line and stops on a bus line are the ones that serve anyone.
     const live = activeStations(s);
     for (const id of servedStops(this.busLines)) live.add(id);
-    const mood = this.fields.update(s.buildings, s.roads, s.roadCell, s.heights, this.traffic.density, s.tax, unemployment, st.congestion, live);
+    this.dept = deptEffects(sharesOf(s));
+    const mood = this.fields.update(s.buildings, s.roads, s.roadCell, s.heights, this.traffic.density, s.tax, unemployment, st.congestion, live, this.dept);
     // The season colours the mood a little: festivals lift it, heat and cold wear on it.
     // An empty treasury means unpaid staff and patchy services: residents notice.
     const broke = !s.sandbox && s.funds < 0 ? EMPTY_TREASURY_MOOD : 0;
-    st.happiness = Math.max(0, Math.min(1, mood + this.weather.mood - broke));
+    // Departments: underfunded ones hurt, generous ones help. A disaster weighs on the
+    // city for some hours afterwards.
+    const people = st.population > 0 ? this.dept.mood : 0;
+    st.happiness = Math.max(0, Math.min(1, mood + this.weather.mood - broke + people - shockNow(s.hazards, s.tick)));
     // Residents within reach of a connected station ride instead of driving.
     // A resident near both takes the metro; the bus picks up some of the rest.
     const transit = this.fields.coverage[6]!;
@@ -208,7 +235,7 @@ export class Sim {
   /** Books one hour of income and spending, and moves every loan one payment on. */
   private settleBudget(hour: number): void {
     const s = this.state;
-    projectBudget(s.buildings, s.roads, s.tax, s.loans, s.stats, s.report, s.policies, s.metro);
+    cityBudget(s, s.report);
     if (!s.sandbox) s.funds += s.report.net;
     for (let i = s.loans.length - 1; i >= 0; i--) {
       if (--s.loans[i]!.hoursLeft <= 0) s.loans.splice(i, 1);
@@ -280,7 +307,7 @@ export class Sim {
   /** Dry run of placing a facility centred on a cell. */
   planFacility(kind: number, i: number, j: number): FacilityPlan {
     const plan = planFacility(this.state, kind, i, j);
-    const locked = lockedReason(kind, this.state.stats.population, this.state.sandbox);
+    const locked = lockedReason(kind, this.state.stats.population, this.state.sandbox || !!this.state.unlockAll);
     return locked ? { ...plan, ok: false, reason: locked } : plan;
   }
 
@@ -291,7 +318,11 @@ export class Sim {
     const result: GrowthResult = { spawned: [], upgraded: [] };
     const rates = this.rates;
     for (let t = 1; t <= 3; t++) rates[t] = s.sandbox ? this.growthRate : growthRateFor(s.stats.demand[t]!);
-    growthStep(s, this.frontier, rng, rates, result, s.sandbox ? undefined : this.served, s.sandbox ? undefined : this.fields.landValue);
+    // Nothing grows on rubble until the site is cleared.
+    const ruins = s.hazards?.ruins ?? [];
+    const free = (i: number, j: number): boolean => !ruins.some((r) => i >= r.x && i < r.x + r.w && j >= r.y && j < r.y + r.h);
+    const canGrow = s.sandbox ? (ruins.length ? free : undefined) : ruins.length ? (i: number, j: number) => free(i, j) && this.served(i, j) : this.served;
+    growthStep(s, this.frontier, rng, rates, result, canGrow, s.sandbox ? undefined : this.fields.landValue);
     if (result.spawned.length > 0) this.utilDirty = true;
     s.rng = rng.state;
     for (const b of result.spawned) {
@@ -347,6 +378,99 @@ export class Sim {
     }
     if (zoned) this.events.emit('zonesChanged', { x0: r0x, y0: r0y, x1: r1x, y1: r1y });
     if (removed.length > 0) this.events.emit('buildingsChanged', { changed: [], removed });
+  }
+
+  /** What the hazards module needs to know about the city right now. */
+  private hazardEnv(): HazardEnv {
+    const s = this.state;
+    const bases: Array<[number, number]> = [];
+    let townHall: [number, number] | null = null;
+    for (const b of s.buildings) {
+      if (!b || b.progress < 1) continue;
+      const c: [number, number] = [(b.x + b.w / 2) * CELL, (b.y + b.h / 2) * CELL];
+      if (b.kind === FacilityKind.DefenceBase) bases.push(c);
+      else if (b.kind === FacilityKind.TownHall) townHall = c;
+    }
+    return {
+      preparedness: this.dept.preparedness,
+      defence: this.dept.defence,
+      health: this.dept.health,
+      fireCover: this.fields.coverage[2]!,
+      bases,
+      townHall,
+      season: this.weather.season,
+      hasWater: this.hasWater(),
+      destroy: (b, kind) => this.destroy(b, kind),
+      charge: (cost) => {
+        if (!s.sandbox) s.funds -= cost;
+      },
+    };
+  }
+
+  private waterKnown: boolean | null = null;
+  private hasWater(): boolean {
+    if (this.waterKnown === null) {
+      const h = this.state.heights;
+      let n = 0;
+      for (let k = 0; k < h.length; k += 7) if (h[k]! < -0.3) n++;
+      this.waterKnown = n > 20;
+    }
+    return this.waterKnown;
+  }
+
+  /** Moves the active disaster on, or schedules the next one. */
+  private stepHazards(): void {
+    const s = this.state;
+    s.hazards ??= emptyHazards(s.seed);
+    const h = s.hazards;
+    const auto = this.autoHazards && !s.disastersOff && !s.sandbox;
+    if (!h.active && !auto) return;
+    const out = this.hazardOut;
+    stepHazards(h, this.hazardEnv(), { tick: s.tick, buildings: s.buildings, population: s.stats.population, funds: s.funds, auto }, out);
+    if (out.warned) this.events.emit('hazardWarned', out.warned);
+    if (out.struck) this.events.emit('hazardStruck', out.struck);
+    if (out.ended) {
+      this.refreshFields();
+      this.events.emit('hazardEnded', out.ended);
+    }
+  }
+
+  /** Knocks a zoned building down to rubble. Its zoning returns once the site is cleared. */
+  private destroy(b: Building, kind: HazardKind): boolean {
+    const s = this.state;
+    if (b.kind !== 0 || !s.buildings[b.id]) return false;
+    const zone = b.zone;
+    removeBuilding(s, b.id);
+    for (let j = b.y; j < b.y + b.h; j++) for (let i = b.x; i < b.x + b.w; i++) s.zone[j * MAP + i] = 0;
+    s.hazards!.ruins.push({ x: b.x, y: b.y, w: b.w, h: b.h, baseY: b.baseY, zone, until: s.tick + Math.round(RUIN_HOURS * TICKS_PER_HOUR), kind, seed: b.seed });
+    this.frontier = null;
+    this.utilDirty = true;
+    this.events.emit('zonesChanged', lotRect(b));
+    this.events.emit('buildingsChanged', { changed: [], removed: [b] });
+    return true;
+  }
+
+  /** Clears rubble whose time is up and gives the land its zoning back. */
+  private clearRuins(): void {
+    const s = this.state;
+    const ruins = s.hazards?.ruins;
+    if (!ruins || ruins.length === 0) return;
+    const keep: Ruin[] = [];
+    for (const r of ruins) {
+      if (s.tick < r.until) {
+        keep.push(r);
+        continue;
+      }
+      for (let j = r.y; j < r.y + r.h; j++) {
+        for (let i = r.x; i < r.x + r.w; i++) {
+          const k = j * MAP + i;
+          if (s.zone[k] === 0 && s.buildingCell[k]! < 0 && s.roadCell[k]! < 0) s.zone[k] = r.zone;
+        }
+      }
+      this.frontier = null;
+      this.events.emit('zonesChanged', lotRect(r));
+    }
+    s.hazards!.ruins = keep;
   }
 
   /** Dry run of a road: validity, attachment points, length and cost. Changes nothing. */
@@ -494,8 +618,20 @@ export class Sim {
         if (isLandmark(s.buildings[cmd.id]?.kind ?? 0)) return fail('The town hall cannot be demolished');
         const b = removeBuilding(s, cmd.id);
         if (!b) return fail('No building there');
+        // Demolishing clears the lot's zoning too, or the same kind of building would
+        // simply grow back. Re-zone the land to build on it again.
+        let cleared = false;
+        if (b.kind === 0) {
+          for (let j = b.y; j < b.y + b.h; j++) {
+            for (let i = b.x; i < b.x + b.w; i++) {
+              if (s.zone[j * MAP + i] !== 0) cleared = true;
+              s.zone[j * MAP + i] = 0;
+            }
+          }
+        }
         this.frontier = null;
         this.utilDirty = true;
+        if (cleared) this.events.emit('zonesChanged', lotRect(b));
         this.events.emit('buildingsChanged', { changed: [], removed: [b] });
         return OK;
       }
@@ -522,7 +658,7 @@ export class Sim {
       }
       case 'placeFacility': {
         if ((isLandmark(cmd.kind) || cmd.kind === FacilityKind.Airport) && s.buildings.some((b) => b && b.kind === cmd.kind)) return fail('The city already has one');
-        const locked = lockedReason(cmd.kind, s.stats.population, s.sandbox);
+        const locked = lockedReason(cmd.kind, s.stats.population, s.sandbox || !!s.unlockAll);
         if (locked) return fail(locked);
         const plan = planFacility(s, cmd.kind, cmd.x, cmd.y);
         if (!plan.ok) return fail(plan.reason);
@@ -557,6 +693,37 @@ export class Sim {
       }
       case 'setSandbox':
         s.sandbox = cmd.on;
+        return OK;
+      case 'setDepartment': {
+        const spec = DEPARTMENTS[cmd.dept];
+        if (!spec) return fail('No such department');
+        if (!Number.isFinite(cmd.share)) return fail('Invalid share');
+        const shares = sharesOf(s);
+        shares[cmd.dept] = Math.max(spec.min, Math.min(spec.max, Math.round(cmd.share)));
+        s.departments = shares;
+        this.dept = deptEffects(shares);
+        return OK;
+      }
+      case 'reviewBudget':
+        s.budgetYear = dateOf(s.tick).year;
+        return OK;
+      case 'triggerHazard': {
+        s.hazards ??= emptyHazards(s.seed);
+        if (s.hazards.active) return fail('Something is already happening');
+        const hz = startHazard(s.hazards, this.hazardEnv(), { kind: cmd.kind, tick: s.tick, severity: cmd.severity ?? 0.75, buildings: s.buildings, population: s.stats.population });
+        if (!hz) return fail('Nothing here for it to hit yet');
+        this.events.emit('hazardWarned', hz);
+        return OK;
+      }
+      case 'cancelHazard':
+        if (!s.hazards?.active) return fail('Nothing is happening');
+        s.hazards.active = null;
+        return OK;
+      case 'setDisasters':
+        s.disastersOff = !cmd.on;
+        return OK;
+      case 'unlockAll':
+        s.unlockAll = true;
         return OK;
       case 'setPolicy': {
         if (cmd.policy !== 'flexHours') return fail('Unknown policy');

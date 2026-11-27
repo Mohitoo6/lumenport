@@ -5,6 +5,7 @@ import { ROAD_SPECS, type RoadNetwork } from '../roads/types';
 import { ZoneType, zoneType, type Building } from '../zoning/zones';
 import type { CityStats } from './economy';
 import type { GameState } from '../state';
+import { prosperity, sharesOf } from './departments';
 
 export interface Policies {
   /** Staggered office hours: flattens the morning and evening rush. */
@@ -116,8 +117,8 @@ export function creditRating(city: CreditView): CreditRating {
 }
 
 /** The bank's view of a city as it stands now (or with `loans` in place of its own). */
-export function creditView(s: Pick<GameState, 'buildings' | 'roads' | 'tax' | 'loans' | 'stats' | 'policies' | 'metro'>, loans: readonly Loan[] = s.loans): CreditView {
-  const b = projectBudget(s.buildings, s.roads, s.tax, loans, s.stats, emptyReport(), s.policies, s.metro);
+export function creditView(s: BudgetSource, loans: readonly Loan[] = s.loans): CreditView {
+  const b = cityBudget(s, emptyReport(), s.stats, s.tax, loans);
   return { population: s.stats.population, income: b.income, net: b.net, loans };
 }
 
@@ -125,7 +126,7 @@ export function creditView(s: Pick<GameState, 'buildings' | 'roads' | 'tax' | 'l
  * The loans the bank would grant if the city took them one after another, smallest first
  * (each one taken makes the next harder to get). What the council plans with.
  */
-export function loansAvailable(s: Pick<GameState, 'buildings' | 'roads' | 'tax' | 'loans' | 'stats' | 'policies' | 'metro'>): { tier: number; amount: number; payment: number }[] {
+export function loansAvailable(s: BudgetSource): { tier: number; amount: number; payment: number }[] {
   const loans: Loan[] = [...s.loans];
   const out: { tier: number; amount: number; payment: number }[] = [];
   LOAN_TIERS.forEach((t, tier) => {
@@ -152,13 +153,51 @@ export interface BudgetReport {
   /** The airport's earnings: cargo from exports, passenger fees and tourist spending. */
   airport: number;
   loans: number;
+  /** The departments' shares of income (see departments.ts), and their total. */
+  defence: number;
+  disaster: number;
+  education: number;
+  health: number;
+  sanitation: number;
+  departments: number;
+  /** How much of their potential taxpayers deliver, from happiness: 1 is 100%. */
+  prosperity: number;
   income: number;
   expense: number;
   net: number;
 }
 
 export function emptyReport(): BudgetReport {
-  return { taxR: 0, taxC: 0, taxI: 0, roads: 0, utilities: 0, services: 0, transit: 0, fares: 0, airport: 0, loans: 0, income: 0, expense: 0, net: 0 };
+  return {
+    taxR: 0,
+    taxC: 0,
+    taxI: 0,
+    roads: 0,
+    utilities: 0,
+    services: 0,
+    transit: 0,
+    fares: 0,
+    airport: 0,
+    loans: 0,
+    defence: 0,
+    disaster: 0,
+    education: 0,
+    health: 0,
+    sanitation: 0,
+    departments: 0,
+    prosperity: 1,
+    income: 0,
+    expense: 0,
+    net: 0,
+  };
+}
+
+/** What `cityBudget` reads from the game. */
+export type BudgetSource = Pick<GameState, 'buildings' | 'roads' | 'tax' | 'loans' | 'stats' | 'policies' | 'metro' | 'departments'>;
+
+/** The city's hourly books as it stands, department shares included. */
+export function cityBudget(s: BudgetSource, out: BudgetReport = emptyReport(), stats: CityStats = s.stats, tax: readonly number[] = s.tax, loans: readonly Loan[] = s.loans): BudgetReport {
+  return projectBudget(s.buildings, s.roads, tax, loans, stats, out, s.policies, s.metro, s.departments);
 }
 
 /**
@@ -184,6 +223,7 @@ export function projectBudget(
   out: BudgetReport,
   policies: Policies = {},
   metro?: MetroState,
+  departments?: readonly number[],
 ): BudgetReport {
   let workersC = 0;
   let workersI = 0;
@@ -213,9 +253,12 @@ export function projectBudget(
   let loanCost = 0;
   for (const l of loans) loanCost += l.payment;
 
-  out.taxR = Math.round(stats.population * TAX_BASE.r * tax[1]!);
-  out.taxC = Math.round(workersC * TAX_BASE.c * tax[2]!);
-  out.taxI = Math.round(workersI * TAX_BASE.i * tax[3]!);
+  // Happy taxpayers deliver more; unhappy ones less (see `prosperity`).
+  const p = prosperity(stats.happiness ?? 0.5);
+  out.prosperity = p;
+  out.taxR = Math.round(stats.population * TAX_BASE.r * tax[1]! * p);
+  out.taxC = Math.round(workersC * TAX_BASE.c * tax[2]! * p);
+  out.taxI = Math.round(workersI * TAX_BASE.i * tax[3]! * p);
   out.roads = Math.round(roadCost);
   out.utilities = utilities;
   if (policies.flexHours) services += POLICY_COST.flexHours;
@@ -225,7 +268,16 @@ export function projectBudget(
   out.loans = loanCost;
   out.airport = airport ? Math.round(workersI * AIRPORT.cargo + stats.population * AIRPORT.passengers + workersC * AIRPORT.tourism) : 0;
   out.income = out.taxR + out.taxC + out.taxI + out.fares + out.airport;
-  out.expense = out.roads + out.utilities + out.services + out.transit + out.loans;
+  // Each department takes its share of the hour's income.
+  const shares = sharesOf({ departments: departments ? [...departments] : undefined });
+  const take = (i: number): number => Math.round((out.income * shares[i]!) / 100);
+  out.defence = take(0);
+  out.disaster = take(1);
+  out.education = take(2);
+  out.health = take(3);
+  out.sanitation = take(4);
+  out.departments = out.defence + out.disaster + out.education + out.health + out.sanitation;
+  out.expense = out.roads + out.utilities + out.services + out.transit + out.loans + out.departments;
   out.net = out.income - out.expense;
   return out;
 }

@@ -7,6 +7,8 @@ import { emptyReport, type BudgetReport, type Loan, type Policies } from './econ
 export type { Policies } from './economy/budget';
 import { emptyStats, type CityStats } from './economy/economy';
 import type { Building } from './zoning/zones';
+import { defaultShares } from './economy/departments';
+import { emptyHazards, type HazardState } from './hazards/hazards';
 
 export const STATE_VERSION = 4;
 export const START_FUNDS = 90000;
@@ -59,6 +61,19 @@ export interface GameState {
   goalsDone?: number;
   /** Council decisions the mayor has approved. Optional for older saves. */
   councilDecisions?: number;
+  /**
+   * Each department's share of hourly income, percent, in the order of DEPARTMENTS
+   * (economy/departments.ts). Optional: older saves get the recommended shares.
+   */
+  departments?: number[];
+  /** The year whose budget the mayor last reviewed (the review opens each January). */
+  budgetYear?: number;
+  /** Disasters and raids: what is happening, what happened, the ruins left. Optional for older saves. */
+  hazards?: HazardState;
+  /** The player turned disasters and raids off (Menu). */
+  disastersOff?: boolean;
+  /** A developer code unlocked every building regardless of city size. */
+  unlockAll?: boolean;
 }
 
 
@@ -90,6 +105,9 @@ export function createState(seed: number, cityName = 'New Haven'): GameState {
     metro: emptyMetro(),
     goalsDone: 0,
     councilDecisions: 0,
+    departments: defaultShares(),
+    budgetYear: START_YEAR,
+    hazards: emptyHazards(),
   };
 }
 

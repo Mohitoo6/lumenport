@@ -1,5 +1,5 @@
 import { MAP } from '../../core/constants';
-import { emptyReport, projectBudget } from '../../sim/economy/budget';
+import { emptyReport, cityBudget } from '../../sim/economy/budget';
 import { FacilityKind, Service } from '../../sim/facilities';
 import { ROAD_SPECS } from '../../sim/roads/types';
 import type { Sim } from '../../sim/sim';
@@ -99,7 +99,7 @@ export function briefing(sim: Sim, id: MinistryId): string[] {
     case 'finance': {
       // The city as it stands today, the same projection the shared budget line uses, so
       // Finance never sees two different figures for the hourly balance.
-      const b = projectBudget(s.buildings, s.roads, s.tax, s.loans, st, emptyReport(), s.policies, s.metro);
+      const b = cityBudget(s, emptyReport(), st);
       return [
         s.sandbox ? 'Sandbox city: money is unlimited.' : `Hourly income ${money(b.income)}, spending ${money(b.expense)}: roads ${money(b.roads)}, utilities ${money(b.utilities)}, services ${money(b.services)}, loan repayments ${money(b.loans)}.`,
         `Tax rates: homes ${s.tax[1]}%, shops ${s.tax[2]}%, industry ${s.tax[3]}%. Loans outstanding: ${s.loans.length}.`,

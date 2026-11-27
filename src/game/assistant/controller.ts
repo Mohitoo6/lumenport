@@ -4,7 +4,7 @@ import type { Sim } from '../../sim/sim';
 import { MONTH_NAMES } from '../../core/constants';
 import { dateOf } from '../../sim/state';
 import { FACILITIES } from '../../sim/facilities';
-import { emptyReport, projectBudget } from '../../sim/economy/budget';
+import { cityBudget } from '../../sim/economy/budget';
 import { ui, type AssistantMessage } from '../../ui/store';
 import { checkNumbers } from '../council/grounding';
 import type { SchemaOutcome } from '../council/schemas';
@@ -69,7 +69,7 @@ const REFUSALS = 6;
 /** The budget in one line, for the offline answer. */
 export function moneyLine(sim: Sim): string {
   const s = sim.state;
-  const b = projectBudget(s.buildings, s.roads, s.tax, s.loans, s.stats, emptyReport(), s.policies, s.metro);
+  const b = cityBudget(s);
   const usd = (n: number): string => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
   return `${usd(s.funds)} in hand, ${usd(b.net)} an hour (income ${usd(b.income)}, spending ${usd(b.expense)}; taxes ${s.tax[1]}% / ${s.tax[2]}% / ${s.tax[3]}%)`;
 }

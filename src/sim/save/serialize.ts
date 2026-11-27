@@ -21,6 +21,8 @@ export function cloneState(s: GameState): GameState {
     report: { ...s.report },
     policies: { ...(s.policies ?? {}) },
     metro: json(s.metro ?? { lines: [] }),
+    departments: s.departments ? s.departments.slice() : undefined,
+    hazards: s.hazards ? json(s.hazards) : undefined,
     stats: { ...s.stats, demand: [s.stats.demand[0], s.stats.demand[1], s.stats.demand[2], s.stats.demand[3]] },
   };
 }

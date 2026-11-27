@@ -27,7 +27,19 @@ export type Command =
   /** Places the town hall, already built, on the best site near the city centre. */
   | { type: 'foundTownHall' }
   /** The mayor approved a council decision (counts toward the council goal). */
-  | { type: 'recordCouncilDecision' };
+  | { type: 'recordCouncilDecision' }
+  /** Sets one department's share of hourly income (percent; clamped to its legal range). */
+  | { type: 'setDepartment'; dept: number; share: number }
+  /** The mayor has reviewed this year's budget. */
+  | { type: 'reviewBudget' }
+  /** Starts a disaster or raid now (developer codes, tests). */
+  | { type: 'triggerHazard'; kind: import('./hazards/hazards').HazardKind; severity?: number }
+  /** Ends the disaster or raid under way, at once (developer codes). */
+  | { type: 'cancelHazard' }
+  /** Turns automatic disasters and raids on or off. */
+  | { type: 'setDisasters'; on: boolean }
+  /** Developer code: every building can be placed regardless of city size. */
+  | { type: 'unlockAll' };
 
 export interface CommandResult {
   ok: boolean;

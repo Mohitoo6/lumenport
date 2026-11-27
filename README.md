@@ -90,6 +90,15 @@ off ([full report](docs/EVALUATION.md)):
   a metropolis of 10,000.
 - **Money:** a City Bank with a treasury chart, a credit rating and loans that the bank
   grants by city size and income. Taxes move demand; an empty treasury makes people unhappy.
+  A happy city pays more tax than an unhappy one.
+- **Departments:** defence, disaster management, education, health and sanitation each take
+  a share of income, with a legal minimum; a budget session every January sets the year's
+  shares, and cuts show up in residents' mood.
+- **Disasters and raids:** earthquakes, monsoon floods, summer fires, cyclones and drone
+  raids, each with a warning, effects on screen (fire and smoke, flood water, a turning
+  cloud spiral with lightning, interceptor missiles meeting drones) and rubble that is
+  rebuilt over a few hours. Better-funded departments and an air defence base mean longer
+  warnings and fewer losses. They can be switched off.
 - **A living city:** traffic on every road with rush hours, buses and a metro on its
   viaduct, people on the pavements, Indian seasons (summer heat, monsoon rain, winter fog)
   on a day and night cycle, and an AI that reads all of it.

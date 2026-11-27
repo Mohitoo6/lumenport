@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CELL, TICKS_PER_HOUR } from '../../src/core/constants';
 import { forkSim } from '../../src/game/council/effects';
-import { AIRPORT, emptyReport, projectBudget } from '../../src/sim/economy/budget';
+import { AIRPORT, cityBudget } from '../../src/sim/economy/budget';
 import { economyStep } from '../../src/sim/economy/economy';
 import { FACILITIES, FacilityKind } from '../../src/sim/facilities';
 import { BUS, busesFor } from '../../src/sim/transit/bus';
@@ -92,7 +92,7 @@ describe('buses', () => {
     const sim = forkSim(town);
     sim.state.funds = 1e7;
     const s = sim.state;
-    const before = projectBudget(s.buildings, s.roads, s.tax, s.loans, s.stats, emptyReport(), s.policies, s.metro);
+    const before = cityBudget(s);
     for (const [i, j] of [
       [140, 60],
       [185, 60],
@@ -104,7 +104,7 @@ describe('buses', () => {
     const riders = s.stats.busRiders ?? 0;
     expect(riders).toBeGreaterThan(20);
     expect(riders).toBeLessThan(s.stats.population * BUS.uptake);
-    const after = projectBudget(s.buildings, s.roads, s.tax, s.loans, s.stats, emptyReport(), s.policies, s.metro);
+    const after = cityBudget(s);
     expect(after.fares - before.fares).toBe(Math.round(riders * BUS.fare));
     expect(after.transit - before.transit).toBe(3 * FACILITIES[FacilityKind.BusStop]!.upkeep + busesFor(3) * BUS.upkeepPerBus);
   });
@@ -129,10 +129,10 @@ describe('the airport', () => {
     const id = place(sim, FacilityKind.Airport, 165, 116);
     const near = { x: (s.buildings[id]!.x + s.buildings[id]!.w / 2) * CELL, z: (s.buildings[id]!.y + s.buildings[id]!.h / 2) * CELL };
     // Under construction it does nothing yet.
-    expect(projectBudget(s.buildings, s.roads, s.tax, s.loans, s.stats, emptyReport(), s.policies, s.metro).airport).toBe(0);
+    expect(cityBudget(s).airport).toBe(0);
     finish(sim);
     runTicks(sim, 400);
-    const r = projectBudget(s.buildings, s.roads, s.tax, s.loans, s.stats, emptyReport(), s.policies, s.metro);
+    const r = cityBudget(s);
     expect(r.airport).toBeGreaterThan(s.stats.population * AIRPORT.passengers);
     expect(r.income).toBe(r.taxR + r.taxC + r.taxI + r.fares + r.airport);
     // Demand, controlled: the same city and the same step, with and without the airport.

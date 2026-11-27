@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { execute, feasibility, fiscalLimits, forkSim, project, snapshot } from '../../src/game/council/effects';
 import { detectIssues, type CityIssue } from '../../src/game/council/issues';
 import { optionsFor, type CouncilOption } from '../../src/game/council/options';
-import { LOAN_TIERS, emptyReport, projectBudget } from '../../src/sim/economy/budget';
+import { LOAN_TIERS, cityBudget } from '../../src/sim/economy/budget';
 import type { Sim } from '../../src/sim/sim';
 import { grownTown, jamWithDemolition, runTicks } from './town';
 
@@ -45,7 +45,7 @@ describe('option effect payloads', () => {
 
   it('projects the same hourly balance as the budget panel for an untouched city', () => {
     const s = sim.state;
-    const hud = projectBudget(s.buildings, s.roads, s.tax, s.loans, s.stats, emptyReport(), s.policies, s.metro).net;
+    const hud = cityBudget(s).net;
     expect(snapshot(sim).hourlyNet).toBe(hud);
   });
 

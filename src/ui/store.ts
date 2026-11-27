@@ -167,7 +167,7 @@ export const ui = {
   zoneType: signal(1),
   zoneDensity: signal(1),
   /** Zone brush: along roads (default) or a rectangle. */
-  zoneMode: signal<'road' | 'area'>('road'),
+  zoneMode: signal<'road' | 'area'>('area'),
   /** Facility being placed (a FacilityKind). */
   facility: signal(1),
   funds: signal(0),
@@ -190,7 +190,18 @@ export const ui = {
   sandbox: signal(false),
   showBudget: signal(false),
   /** The City Bank panel's tab. */
-  bankTab: signal<'account' | 'loans' | 'budget'>('account'),
+  bankTab: signal<'account' | 'loans' | 'budget' | 'departments'>('account'),
+  /** Departments: shares of income, what they buy, the defences, and past disasters. */
+  departments: signal<DeptView | null>(null),
+  /** The disaster or raid under way (warning or strike), for the alert banner. */
+  hazard: signal<HazardView | null>(null),
+  /** The report on the last disaster, until dismissed. */
+  hazardReport: signal<HazardReportView | null>(null),
+  /** The January budget review card: the year being reviewed, or null. */
+  budgetReview: signal<number | null>(null),
+  /** Whole-road zoning, unlocked by a developer code in this browser. */
+  alongRoad: signal(false),
+  disastersOn: signal(true),
   /** The treasury at the end of each recent game hour, oldest first (this visit only). */
   fundsHistory: signal<number[]>([]),
   happiness: signal(0.5),
@@ -245,6 +256,45 @@ export const ui = {
   menuNote: signal(''),
 };
 
+export interface DeptView {
+  shares: number[];
+  /** $ an hour each department gets right now. */
+  amounts: number[];
+  ratios: number[];
+  /** 0..1 readiness figures. */
+  preparedness: number;
+  defence: number;
+  /** Chance of shooting each drone down, 0..1, and seconds of warning (at normal speed). */
+  intercept: number;
+  raidWarning: number;
+  disasterWarning: number;
+  bases: number;
+  /** Happiness the departments add or take away, points of 100. */
+  mood: number;
+  prosperity: number;
+  history: import('../sim/hazards/hazards').HazardRecord[];
+  year: number;
+}
+
+export interface HazardView {
+  kind: import('../sim/hazards/hazards').HazardKind;
+  phase: 'warning' | 'active';
+  title: string;
+  detail: string;
+  /** Seconds to the strike (warning) or to the end (active), at the current game speed. */
+  seconds: number;
+  x: number;
+  z: number;
+}
+
+export interface HazardReportView {
+  kind: import('../sim/hazards/hazards').HazardKind;
+  title: string;
+  lines: string[];
+  tip: string;
+  good: boolean;
+}
+
 export interface UiActions {
   convene(issueKey: string): void;
   startCouncil(note: string, lang: Lang, demo: boolean): void;
@@ -264,6 +314,10 @@ export interface UiActions {
   setRoadMode(mode: RoadModeId): void;
   setZone(type: number, density: number): void;
   setZoneMode(mode: 'road' | 'area'): void;
+  setDepartment(dept: number, share: number): void;
+  reviewBudget(): void;
+  setDisasters(on: boolean): void;
+  dismissHazardReport(): void;
   setFacility(kind: number): void;
   setTax(zone: number, rate: number): void;
   takeLoan(tier: number): void;
@@ -303,6 +357,10 @@ export const actions: UiActions = {
   setRoadMode: () => {},
   setZone: () => {},
   setZoneMode: () => {},
+  setDepartment: () => {},
+  reviewBudget: () => {},
+  setDisasters: () => {},
+  dismissHazardReport: () => {},
   setFacility: () => {},
   setTax: () => {},
   takeLoan: () => {},

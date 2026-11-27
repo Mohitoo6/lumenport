@@ -100,6 +100,8 @@ export class Fields {
     unemployment: number,
     congestion: number,
     transitActive?: ReadonlySet<number>,
+    /** City departments' effects (economy/departments.ts): multipliers, 1 = neutral. */
+    mods: { pollution: number; education: number; health: number } = { pollution: 1, education: 1, health: 1 },
   ): number {
     if (this.watersideFor !== heights) this.computeWaterside(heights);
     for (const c of this.coverage) c.fill(0);
@@ -136,7 +138,7 @@ export class Fields {
     this.blur(crime, 5, 2);
     const police = this.coverage[Service.Police]!;
     for (let k = 0; k < N; k++) {
-      pol[k] = clamp(pol[k]! * 1.6, 0, 1);
+      pol[k] = clamp(pol[k]! * 1.6 * mods.pollution, 0, 1);
       crime[k] = clamp(crime[k]! * 1.5 * (1 - 0.85 * police[k]!), 0, 1);
     }
 
@@ -167,8 +169,8 @@ export class Fields {
       const h = clamp(
         0.56 +
           0.3 * (lv[k]! - 0.42) +
-          0.12 * health[k]! +
-          0.1 * edu[k]! +
+          0.12 * health[k]! * mods.health +
+          0.1 * edu[k]! * mods.education +
           0.06 * transit[k]! +
           0.07 * police[k]! +
           0.05 * fire[k]! -

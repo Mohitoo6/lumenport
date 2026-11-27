@@ -1,4 +1,4 @@
-export type Sfx = 'click' | 'place' | 'zone' | 'bulldoze' | 'error' | 'cash' | 'notify' | 'gavel';
+export type Sfx = 'click' | 'place' | 'zone' | 'bulldoze' | 'error' | 'cash' | 'notify' | 'gavel' | 'siren' | 'boom' | 'rumble' | 'thunder' | 'launch' | 'alarm';
 
 export interface Ambience {
   /** Camera distance from the ground focus, metres. */
@@ -216,6 +216,36 @@ export class GameAudio {
       case 'cash':
         this.tone(880, 880, 0.07, 0.07, 'triangle');
         this.tone(1320, 1320, 0.14, 0.07, 'triangle', 0.07);
+        break;
+      // Air-raid siren: three slow rising and falling wails.
+      case 'siren':
+        for (let k = 0; k < 3; k++) {
+          this.tone(380, 820, 1.1, 0.07, 'sawtooth', k * 2.2);
+          this.tone(820, 380, 1.1, 0.07, 'sawtooth', k * 2.2 + 1.1);
+        }
+        break;
+      // Disaster warning: a two-tone civil-defence alarm.
+      case 'alarm':
+        for (let k = 0; k < 4; k++) {
+          this.tone(960, 960, 0.32, 0.06, 'square', k * 0.7);
+          this.tone(720, 720, 0.32, 0.06, 'square', k * 0.7 + 0.35);
+        }
+        break;
+      case 'boom':
+        this.burst(1400, 1.2, 0.5);
+        this.tone(70, 28, 0.9, 0.45);
+        break;
+      case 'rumble':
+        this.burst(260, 3.5, 0.55);
+        this.tone(42, 25, 3.2, 0.4);
+        break;
+      case 'thunder':
+        this.burst(700, 2.4, 0.45);
+        this.tone(55, 30, 1.8, 0.3);
+        break;
+      case 'launch':
+        this.burst(3800, 0.7, 0.18);
+        this.tone(260, 1400, 0.5, 0.04, 'sawtooth');
         break;
     }
   }

@@ -108,6 +108,8 @@ export class ToolManager {
 
   /** Picks a facility to place. */
   setZoneMode(mode: import('./zoneTool').ZoneMode): void {
+    // Zoning a whole road in one stroke is a developer unlock; players drag rectangles.
+    if (mode === 'road' && !ui.alongRoad.value) mode = 'area';
     this.zone.mode = mode;
     ui.zoneMode.value = mode;
     this.ctx.preview.zoneOverlay?.clearPreview();

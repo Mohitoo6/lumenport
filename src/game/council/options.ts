@@ -1,5 +1,5 @@
 import { CELL, MAP } from '../../core/constants';
-import { emptyReport, projectBudget, LOAN_TIERS, loansAvailable, POLICY_COST } from '../../sim/economy/budget';
+import { emptyReport, cityBudget, LOAN_TIERS, loansAvailable, POLICY_COST } from '../../sim/economy/budget';
 import { NEUTRAL_TAX } from '../../sim/economy/economy';
 import { FACILITIES, FacilityKind } from '../../sim/facilities';
 import type { Command } from '../../sim/commands';
@@ -499,8 +499,8 @@ function budgetOptions(sim: Sim): Draft[] {
   const s = sim.state;
   const out: Draft[] = [];
   const gain = (tax: [number, number, number, number]): number => {
-    const now = projectBudget(s.buildings, s.roads, s.tax, s.loans, s.stats, emptyReport(), s.policies, s.metro).income;
-    return projectBudget(s.buildings, s.roads, tax, s.loans, s.stats, emptyReport(), s.policies, s.metro).income - now;
+    const now = cityBudget(s).income;
+    return cityBudget(s, emptyReport(), s.stats, tax).income - now;
   };
   const up = (v: number, by: number): number => Math.min(20, v + by);
   // Rates well below the standard rate are the cause, not a lever to nudge: offer to restore them.

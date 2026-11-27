@@ -6,7 +6,7 @@ import { stalledZones } from '../../src/game/advice';
 import { zonedLand } from '../../src/game/assistant/situation';
 import { FacilityKind } from '../../src/sim/facilities';
 import { GOALS } from '../../src/sim/goals';
-import { LOAN_TIERS, creditView, emptyReport, loanOffer, projectBudget } from '../../src/sim/economy/budget';
+import { LOAN_TIERS, creditView, emptyReport, loanOffer, cityBudget } from '../../src/sim/economy/budget';
 import { RoadType } from '../../src/sim/roads/types';
 import { Sim } from '../../src/sim/sim';
 
@@ -58,7 +58,7 @@ it('plays a city for 40 game hours', () => {
   for (let h = 1; h <= hours; h++) {
     for (let t = 0; t < TICKS_PER_HOUR; t++) sim.tick();
     const st = s.stats;
-    const net = projectBudget(s.buildings, s.roads, s.tax, s.loans, st, emptyReport(), s.policies, s.metro).net;
+    const net = cityBudget(s, emptyReport(), st).net;
     // The player reacts like a sensible newcomer.
     const goal = GOALS[s.goalsDone ?? 0]?.id;
     if (st.powerDemand > st.powerSupply * 0.85 && s.funds > 15000) place(FacilityKind.CoalPlant, 150 + 6 * h, 50);
@@ -77,7 +77,7 @@ it('plays a city for 40 game hours', () => {
     const free = stalledZones(sim);
     if (districts < 9 && zonedLand(sim)[1]!.ready < 40 && s.funds > 15000) district();
     const issues = detectIssues(sim).slice(0, 3).map((i) => `${i.kind}`).join(',');
-    const b = projectBudget(s.buildings, s.roads, s.tax, s.loans, st, emptyReport(), s.policies, s.metro);
+    const b = cityBudget(s, emptyReport(), st);
     if (h % 5 === 0) {
       const land = zonedLand(sim);
       log.push(`     land R ${JSON.stringify(land[1])} C ${JSON.stringify(land[2])} I ${JSON.stringify(land[3])}  water ${Math.round(st.waterDemand)}/${st.waterSupply}  unpowered ${st.unpowered} unwatered ${st.unwatered}  buildings ${s.buildings.filter((x) => x && x.kind === 0).length} constructing ${s.constructing.length}`);

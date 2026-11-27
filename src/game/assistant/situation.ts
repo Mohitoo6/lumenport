@@ -1,5 +1,5 @@
 import { MAP, MONTH_NAMES, SEASONS } from '../../core/constants';
-import { emptyReport, projectBudget } from '../../sim/economy/budget';
+import { emptyReport, cityBudget } from '../../sim/economy/budget';
 import { FACILITIES, FacilityKind } from '../../sim/facilities';
 import type { Sim } from '../../sim/sim';
 import { SEASON_SPECS } from '../../sim/seasons';
@@ -53,7 +53,7 @@ export function cityAlerts(sim: Sim): string[] {
   else if (st.waterDemand > st.waterSupply * 0.9) out.push('Water nearly at capacity');
   const utilitiesOk = st.powerSupply > 0 && st.waterSupply > 0 && st.powerDemand <= st.powerSupply && st.waterDemand <= st.waterSupply;
   if (utilitiesOk) for (const t of stalledZones(sim)) out.push(STALL_REASON[t]!);
-  const net = projectBudget(s.buildings, s.roads, s.tax, s.loans, st, emptyReport(), s.policies, s.metro).net;
+  const net = cityBudget(s, emptyReport(), st).net;
   if (s.funds < 0) out.unshift('The treasury is empty: services are underfunded and residents are unhappy. Raise taxes or cut costs');
   else if (net < 0 && s.funds < 15000 && st.population > 0) out.push('The city is losing money');
   return out;
@@ -91,7 +91,7 @@ export function citySituation(sim: Sim, extra: { refusals: readonly Refusal[]; i
   const st = s.stats;
   const d = dateOf(s.tick);
   const usd = (n: number): string => `${n < 0 ? '-' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
-  const budget = projectBudget(s.buildings, s.roads, s.tax, s.loans, st, emptyReport(), s.policies, s.metro);
+  const budget = cityBudget(s, emptyReport(), st);
   const lines: string[] = [];
   lines.push(`City: ${s.cityName}. ${MONTH_NAMES[d.month]} ${d.year} (${SEASONS[d.season]!.english.toLowerCase()}), ${String(Math.floor(extra.hour)).padStart(2, '0')}:00. Speed ${s.speed === 0 ? 'paused' : s.speed}.${s.sandbox ? ' Sandbox mode (unlimited money, no utilities needed).' : ''}`);
   lines.push(`Weather: ${sim.weather.temperature} degrees${sim.weather.rain > 0.12 ? ', raining' : sim.weather.mist > 0.3 ? ', misty' : ''}. ${SEASON_SPECS[sim.weather.season].effect}`);

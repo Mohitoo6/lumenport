@@ -115,9 +115,13 @@ export class RtsCamera {
     return p.pitch * (0.72 + 0.28 * smoothstep(40, 420, p.dist));
   }
 
+  /** Earthquake shake, 0..1, set each frame by the game; decays on its own. */
+  shake = 0;
+
   private apply(): void {
     const p = this.pose;
     const cam = this.camera;
+    const sh = this.shake > 0.001 ? this.shake * Math.min(30, p.dist * 0.012) : 0;
     const pitch = this.effectivePitch();
     const horiz = Math.cos(pitch) * p.dist;
     // Forward on the ground for yaw 0 is -z.
@@ -127,6 +131,17 @@ export class RtsCamera {
     const floor = this.heightAt(cam.position.x, cam.position.z) + 4;
     if (cam.position.y < floor) cam.position.y = floor;
     this.look.set(p.x, this.focusY, p.z);
+    if (sh > 0) {
+      const t = performance.now() / 1000;
+      const jx = (Math.sin(t * 47) + Math.sin(t * 31.3)) * 0.5 * sh;
+      const jy = Math.sin(t * 39.7) * 0.6 * sh;
+      const jz = (Math.sin(t * 53.1) + Math.sin(t * 27.9)) * 0.5 * sh;
+      cam.position.x += jx;
+      cam.position.y += jy;
+      cam.position.z += jz;
+      this.look.x += jx * 0.6;
+      this.look.z += jz * 0.6;
+    }
     cam.lookAt(this.look);
     cam.near = clamp(p.dist * 0.04, 1.5, 30);
     cam.updateProjectionMatrix();

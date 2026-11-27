@@ -1886,6 +1886,117 @@ function indoorStadium(l: Lot): void {
   }
 }
 
+/**
+ * Air defence base on a 48 m lot: a white radar dome on a lattice tower, a phased-array
+ * radar block with four sloping faces, two vertical-launch batteries of missile hatches,
+ * an olive hangar and barracks, army trucks on the apron, a helipad, a flag at the gate,
+ * and a walled perimeter.
+ */
+function defenceBase(l: Lot): void {
+  const { g, r, W, D } = l;
+  ground(l, mat(Layer.Concrete, [1.02, 1.04, 0.98], 4));
+  const olive = mat(Layer.Plaster2, [0.62, 0.68, 0.44], 3);
+  const oliveDark = mat(Layer.Plaster2, [0.42, 0.47, 0.3], 3);
+  const sand = mat(Layer.Plaster2, [1.12, 1.04, 0.86], 3);
+  const radome = mat(Layer.Plaster2, [1.6, 1.6, 1.62], 3);
+  const panel = mat(Layer.Metal, [0.38, 0.42, 0.46], 1.6);
+  const hatch = mat(Layer.Metal, [0.24, 0.26, 0.28], 1.4);
+  const red = mat(Layer.Plaster2, [1.6, 0.25, 0.18], 3);
+  const hw = W / 2;
+  const hd = D / 2;
+
+  // Lawn strips inside the wall.
+  g.flat(-hw + 1.2, hd - 7, -hw + 12, hd - 1.2, 0.04, LAWN);
+  g.flat(hw - 12, -hd + 1.2, hw - 1.2, -hd + 6, 0.04, LAWN);
+
+  // The radar dome on its tower, at the back left.
+  const rx = -hw + 10;
+  const rz = -hd + 10;
+  const tower = 12;
+  for (const [ox, oz] of [
+    [-2.4, -2.4],
+    [2.4, -2.4],
+    [-2.4, 2.4],
+    [2.4, 2.4],
+  ] as const) {
+    g.cyl(rx + ox, rz + oz, 0.25, 0.25, 0, tower, 5, METAL_GREY, null);
+  }
+  for (let k = 1; k <= 3; k++) g.box(rx - 2.6, rz - 2.6, rx + 2.6, rz + 2.6, (tower * k) / 3 - 0.3, (tower * k) / 3, METAL_GREY);
+  const R = 5.4;
+  const steps = 7;
+  for (let k = 0; k < steps; k++) {
+    const a0 = -0.35 + (k / steps) * (Math.PI / 2 + 0.35);
+    const a1 = -0.35 + ((k + 1) / steps) * (Math.PI / 2 + 0.35);
+    const cy = tower + R * 0.55;
+    g.cyl(rx, rz, R * Math.cos(a0), Math.max(0.05, R * Math.cos(a1)), cy + R * Math.sin(a0), cy + R * Math.sin(a1), 18, radome, k === steps - 1 ? radome : null);
+  }
+
+  // The phased-array radar: a low block with four sloping antenna faces.
+  const px = hw - 10;
+  const pz = -hd + 9;
+  g.box(px - 5, pz - 5, px + 5, pz + 5, 0, 3, sand, win(Style.Punched, 3, 3, 0.4), TAR_ROOF);
+  const b0 = 4.6;
+  const b1 = 2.2;
+  const y0 = 3;
+  const y1 = 8.5;
+  g.poly([[px - b0, y0, pz + b0], [px + b0, y0, pz + b0], [px + b1, y1, pz + b1], [px - b1, y1, pz + b1]], panel);
+  g.poly([[px + b0, y0, pz + b0], [px + b0, y0, pz - b0], [px + b1, y1, pz - b1], [px + b1, y1, pz + b1]], panel);
+  g.poly([[px + b0, y0, pz - b0], [px - b0, y0, pz - b0], [px - b1, y1, pz - b1], [px + b1, y1, pz - b1]], panel);
+  g.poly([[px - b0, y0, pz - b0], [px - b0, y0, pz + b0], [px - b1, y1, pz + b1], [px - b1, y1, pz - b1]], panel);
+  g.flat(px - b1, pz - b1, px + b1, pz + b1, y1, METAL_GREY);
+  g.cyl(px, pz, 0.15, 0.06, y1, y1 + 5, 5, METAL_GREY, null);
+
+  // Two vertical-launch batteries: raised pads of missile hatches with red rims.
+  for (const bx of [-6, 6]) {
+    const bz = -2;
+    g.box(bx - 4.6, bz - 3.4, bx + 4.6, bz + 3.4, 0, 1.1, CONCRETE_DARK, NO_WIN, CONCRETE);
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 3; j++) {
+        const cx = bx - 3.3 + i * 2.2;
+        const cz = bz - 2.2 + j * 2.2;
+        g.flat(cx - 0.9, cz - 0.9, cx + 0.9, cz + 0.9, 1.12, red);
+        g.box(cx - 0.75, cz - 0.75, cx + 0.75, cz + 0.75, 1.1, 1.25, hatch);
+      }
+    }
+    // A control cabin beside each battery.
+    g.box(bx - 1.4, bz + 3.8, bx + 1.4, bz + 6, 0, 2.6, olive, win(Style.Punched, 1.4, 2.6, 0.5), oliveDark);
+  }
+
+  // Hangar with a pitched roof, and the barracks, along the right side.
+  const hx0 = hw - 17;
+  const hx1 = hw - 1.6;
+  const hz0 = -hd + 16;
+  const hz1 = hz0 + 13;
+  g.box(hx0, hz0, hx1, hz1, 0, 6, olive, win(Style.Industrial, 4, 6, 0.4));
+  g.gable(hx0, hz0, hx1, hz1, 6, 2.4, true, 0.4, oliveDark, olive);
+  frontPanel(g, (hx0 + hx1) / 2, hz1, 8, 0, 5, mat(Layer.Metal, [0.5, 0.55, 0.42], 1.2));
+  const bz0 = hz1 + 3;
+  g.box(hx0 + 2, bz0, hx1, bz0 + 7, 0, 7, sand, win(Style.Punched, fitBay(hx1 - hx0 - 2, 2.6), 3.5, 0.5), TAR_ROOF);
+  chhajja(g, hx0 + 2, hx1, bz0 + 7, 3.4, 0.5, WHITE_TRIM, 'front');
+
+  // Army trucks on the apron.
+  for (let k = 0; k < 3; k++) {
+    const tx = -hw + 4 + k * 4.2;
+    const tz = 8;
+    g.box(tx - 1.1, tz - 3, tx + 1.1, tz + 1.2, 0.7, 3.1, oliveDark);
+    g.box(tx - 1.1, tz + 1.2, tx + 1.1, tz + 3, 0.7, 2.6, olive, win(Style.Storefront, 1.6, 1.4, 0.5));
+    for (const wz of [tz - 2, tz + 2.2]) {
+      g.cyl(tx - 1.15, wz, 0.5, 0.5, 0, 1, 6, STEEL_DARK);
+      g.cyl(tx + 1.15, wz, 0.5, 0.5, 0, 1, 6, STEEL_DARK);
+    }
+  }
+
+  // Helipad by the gate, and the flag.
+  helipad(g, hw - 9, hd - 9, 0.05, 6);
+  flagpole(g, -hw + 4, hd - 4, [1.1, 0.55, 0.12]);
+  for (const x of [-hw + 8, -hw + 11]) g.tree(x, hd - 4, r.range(0.45, 0.6), r.next() * 6);
+
+  // The perimeter: a high wall, a gate and a guard post.
+  const gate = 0;
+  compoundWall(g, -hw + 0.3, -hd + 0.3, hw - 0.3, hd - 0.3, 2.4, oliveDark, sand, { cx: gate, w: 7, gateMat: IRON_DARK });
+  g.box(gate + 4.2, hd - 3.4, gate + 6, hd - 1.6, 0, 2.8, sand, win(Style.Punched, 1.2, 2.8, 0.5), oliveDark);
+}
+
 export function facility(l: Lot, kind: number): void {
   switch (kind) {
     case FacilityKind.CoalPlant:
@@ -1956,6 +2067,9 @@ export function facility(l: Lot, kind: number): void {
       break;
     case FacilityKind.IndoorStadium:
       indoorStadium(l);
+      break;
+    case FacilityKind.DefenceBase:
+      defenceBase(l);
       break;
     default:
       park(l);

@@ -42,6 +42,8 @@ export interface DebugApi {
   /** Resolves after `n` rendered frames. */
   frames(n: number): Promise<void>;
   stats(): ReturnType<Game['stats']>;
+  /** The HUD's signals, for scripts that open panels. */
+  ui: typeof ui;
 }
 
 declare global {
@@ -92,5 +94,6 @@ export function installDebugApi(game: Game): void {
         check();
       }),
     stats: () => game.stats(),
+    ui,
   };
 }

@@ -1,5 +1,5 @@
 import type { Command } from '../../sim/commands';
-import { LOAN_TIERS, creditView, emptyReport, loanOffer, loansAvailable, projectBudget } from '../../sim/economy/budget';
+import { LOAN_TIERS, creditView, emptyReport, loanOffer, loansAvailable, cityBudget } from '../../sim/economy/budget';
 import { FACILITIES } from '../../sim/facilities';
 import { cloneState } from '../../sim/save/serialize';
 import { Sim } from '../../sim/sim';
@@ -77,6 +77,10 @@ export interface Snapshot {
 /** Reads the scalar state. `withHappiness` re-runs the data layers first (slower). */
 export function snapshot(sim: Sim, withHappiness = false): Snapshot {
   const s = sim.state;
+  // Taxes depend on happiness (see prosperity). The books are read at the mood the city
+  // has now, before the layers are re-run, so the hourly figure is the option's own cost
+  // and matches the budget panel; the change in happiness is reported on its own.
+  const mood = s.stats.happiness;
   let power = 0;
   let water = 0;
   let residents = 0;
@@ -112,7 +116,7 @@ export function snapshot(sim: Sim, withHappiness = false): Snapshot {
     funds: s.funds,
     // Taxed on the people actually housed, so residents who lose their home stop counting
     // at once (the city's own population figure only catches up at the next day's census).
-    hourlyNet: projectBudget(s.buildings, s.roads, s.tax, s.loans, { ...s.stats, population: Math.min(s.stats.population, residents) }, emptyReport(), s.policies, s.metro).net,
+    hourlyNet: cityBudget(s, emptyReport(), { ...s.stats, population: Math.min(s.stats.population, residents), happiness: mood }).net,
     tax: [s.tax[1], s.tax[2], s.tax[3]],
     debt,
     power,
@@ -242,7 +246,7 @@ export interface FiscalLimits {
 
 export function fiscalLimits(sim: Sim): FiscalLimits {
   const s = sim.state;
-  const net = projectBudget(s.buildings, s.roads, s.tax, s.loans, s.stats, emptyReport(), s.policies, s.metro).net;
+  const net = cityBudget(s).net;
   let headroom = 0;
   for (const l of loansAvailable(s)) headroom += l.amount;
   return {

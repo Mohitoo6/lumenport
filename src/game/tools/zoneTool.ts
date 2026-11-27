@@ -32,7 +32,7 @@ export class ZoneTool implements Tool {
   readonly id = 'zone';
   type: ZoneType = ZoneType.Residential;
   density: Density = 1;
-  mode: ZoneMode = 'road';
+  mode: ZoneMode = 'area';
   private edges = new Set<number>();
   private dragging = false;
   private start: Cell | null = null;

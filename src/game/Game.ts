@@ -43,8 +43,11 @@ import { TERRAIN_LAYERS, createTerrainMaterial } from '../render/terrain/terrain
 import { TerrainRenderer } from '../render/terrain/terrainRenderer';
 import { WaterRenderer } from '../render/water/waterRenderer';
 import type { Command, CommandResult } from '../sim/commands';
-import { LOAN_TIERS, creditView, emptyReport, loanOffer, projectBudget } from '../sim/economy/budget';
-import { cheatAmount } from './cheats';
+import { LOAN_TIERS, creditView, emptyReport, loanOffer, cityBudget } from '../sim/economy/budget';
+import { alongRoadUnlocked, cheatAction, unlockAlongRoad } from './cheats';
+import { HazardsController } from './hazardsController';
+import { AirTaxis } from '../render/hazards/airTaxis';
+import { HAZARD_NAMES } from '../sim/hazards/hazards';
 import { capacityOf } from '../sim/economy/capacity';
 import { FACILITIES, FacilityKind, Service } from '../sim/facilities';
 import { POWERED, WATERED } from '../sim/utilities/network';
@@ -117,6 +120,9 @@ export class Game {
   private rain: Rain | null = null;
   private planes: Planes | null = null;
   private people: Pedestrians | null = null;
+  /** Disasters and raids: effects, alarms, the alert banner. */
+  hazards!: HazardsController;
+  private airTaxis: AirTaxis | null = null;
   /** A sky set by a script (for screenshots), instead of the one the calendar gives. */
   private heldSky: Sky | null = null;
   /** The weather a script asked to show in the top bar along with `heldSky`. */
@@ -236,6 +242,10 @@ export class Game {
       this.metro.rebuild(this.sim.state);
       this.shadowDirty = true;
     });
+    this.hazards = new HazardsController(sim, this.engine.scene, this.audio, this.rig, this.canvas.parentElement ?? document.body, !this.options.shots);
+    // Scripted screenshot runs keep their cities exactly as scripted.
+    sim.autoHazards = !this.options.shots;
+    ui.alongRoad.value = alongRoadUnlocked();
     this.cinematic = new Cinematic(this.canvas.parentElement ?? document.body, this.doors);
     this.cinematic.onPhase = (p) => this.onCinePhase(p);
     this.cinematic.onInside = () => {
@@ -501,12 +511,38 @@ export class Game {
 
   /** The Ask box: the developers' test codes are handled here, everything else by the assistant. */
   private async ask(q: string): Promise<void> {
-    const amount = await cheatAmount(q);
-    if (amount <= 0) return this.assistant.ask(q);
-    this.sim.state.funds += amount;
-    ui.funds.value = Math.floor(this.sim.state.funds);
+    const code = await cheatAction(q);
+    if (!code) return this.assistant.ask(q);
+    let text = '';
+    switch (code.kind) {
+      case 'money':
+        this.sim.state.funds += code.amount;
+        ui.funds.value = Math.floor(this.sim.state.funds);
+        text = `Test code accepted: $${code.amount.toLocaleString('en-US')} added to the treasury.`;
+        break;
+      case 'alongRoad':
+        unlockAlongRoad();
+        ui.alongRoad.value = true;
+        this.tools.setZoneMode('road');
+        text = 'Test code accepted: "Along road" zoning is unlocked in this browser. Pick a zone and drag along a road.';
+        break;
+      case 'unlockAll':
+        this.sim.apply({ type: 'unlockAll' });
+        text = 'Test code accepted: every building can now be placed in this city, whatever its size.';
+        break;
+      case 'hazard': {
+        const r = this.sim.apply({ type: 'triggerHazard', kind: code.hazard, severity: 0.85 });
+        text = r.ok ? `Test code accepted: ${HAZARD_NAMES[code.hazard].toLowerCase()} incoming. Watch the alert at the top of the screen.` : `Test code recognised, but: ${r.reason ?? 'not now'}.`;
+        break;
+      }
+      case 'allClear': {
+        const r = this.sim.apply({ type: 'cancelHazard' });
+        ui.hazard.value = null;
+        text = r.ok ? 'Test code accepted: all clear.' : 'Test code recognised: nothing is happening right now.';
+        break;
+      }
+    }
     const a = ui.assistant.value;
-    const text = `Test code accepted: $${amount.toLocaleString('en-US')} added to the treasury.`;
     ui.assistant.value = { ...a, messages: [...a.messages, { id: Date.now(), role: 'assistant' as const, text, source: 'code' }].slice(-30) };
   }
 
@@ -713,7 +749,16 @@ export class Game {
     this.sim.traffic.hour = this.simHour();
     this.council?.update(dt);
     // The season's sky and weather. Scripted runs keep the plain sky unless they set one.
-    const sky = this.heldSky ?? (this.options.shots ? null : skyAt(this.sim.state.tick, this.sim.state.seed, Math.min(1, this.acc / TICK_MS)));
+    let sky = this.heldSky ?? (this.options.shots ? null : skyAt(this.sim.state.tick, this.sim.state.seed, Math.min(1, this.acc / TICK_MS)));
+    // A flood or a cyclone brings its own rain and dark sky.
+    this.hazards?.update(dt, state.speed === 0 ? 1 : Math.min(1, this.acc / TICK_MS), this.rig.pose.dist);
+    const stormRain = this.hazards?.rain ?? 0;
+    if (stormRain > 0) {
+      const base = sky ?? skyAt(this.sim.state.tick, this.sim.state.seed);
+      const storm = this.hazards.storm;
+      sky = { ...base, rain: Math.max(base.rain, stormRain), overcast: Math.max(base.overcast, stormRain * 0.85, storm), wet: Math.max(base.wet, stormRain) };
+    }
+    if (this.hazards?.renderer.busy) this.shadowDirty = true;
     this.atmosphere.setSky(sky);
     this.rain ??= new Rain(this.engine.scene);
     this.rain.update(this.lookTmp.set(this.rig.pose.x, this.rig.focusY, this.rig.pose.z), this.rig.pose.dist, cine ? 0 : (sky?.rain ?? 0), 1 - this.atmosphere.night, dt);
@@ -744,6 +789,9 @@ export class Game {
     this.metro?.update(dt * Math.min(state.speed, 2), this.atmosphere.night);
     this.planes ??= new Planes(this.engine.scene);
     this.planes.update(state, state.speed === 0 ? 1 : Math.min(1, this.acc / TICK_MS));
+    // Air taxis over the busy blocks of a big city (not in scripted screenshots).
+    this.airTaxis ??= new AirTaxis(this.engine.scene);
+    this.airTaxis.update(state, dt * SPEED_FACTOR[state.speed], this.atmosphere.night, this.options.shots || cine);
     // People on the pavements, near the camera only. They walk at game speed.
     this.people ??= new Pedestrians(this.engine.scene);
     if (!cine) this.people.update(this.sim, { x: this.rig.pose.x, z: this.rig.pose.z }, this.rig.pose.dist, this.simHour(), sky?.rain ?? 0, dt * SPEED_FACTOR[state.speed]);
@@ -804,7 +852,7 @@ export class Game {
       ui.population.value = st.population;
       if (st.population >= SIGNIN_NUDGE_POPULATION) this.nudgeSignIn();
       ui.demand.value = [st.demand[1], st.demand[2], st.demand[3]];
-      ui.budget.value = projectBudget(state.buildings, state.roads, state.tax, state.loans, st, emptyReport(), state.policies, state.metro);
+      ui.budget.value = cityBudget(state, emptyReport(), st);
       ui.tax.value = [state.tax[1], state.tax[2], state.tax[3]];
       ui.loans.value = state.loans.slice();
       const credit = creditView(state);
@@ -826,6 +874,7 @@ export class Game {
         ui.goal.value = { index: state.goalsDone ?? 0, total: GOALS.length, title: g.title, hint: g.hint, now: Math.min(now, target), target, reward: state.sandbox ? 0 : g.reward };
       } else ui.goal.value = null;
       ui.inspect.value = this.inspectId >= 0 ? this.describe(this.inspectId) : null;
+      this.hazards?.hud();
     }
     this.fpsFrames++;
     this.fpsTime += dt;
@@ -1092,7 +1141,7 @@ export class Game {
       }
       if (b.kind === FacilityKind.Airport && b.progress >= 1) {
         const flights = Planes.flightsPerHour(this.sim.state.stats.population);
-        rows.push(['Flights', `${flights} an hour`], ['Earns', `$${projectBudget(this.sim.state.buildings, this.sim.state.roads, this.sim.state.tax, this.sim.state.loans, this.sim.state.stats, emptyReport(), this.sim.state.policies, this.sim.state.metro).airport.toLocaleString('en-US')} / hour`, 'good']);
+        rows.push(['Flights', `${flights} an hour`], ['Earns', `$${cityBudget(this.sim.state).airport.toLocaleString('en-US')} / hour`, 'good']);
       }
     } else {
       const t = zoneType(b.zone);

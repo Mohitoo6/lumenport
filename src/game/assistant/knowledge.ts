@@ -10,6 +10,8 @@ import { ROAD_SPECS, RoadType } from '../../sim/roads/types';
 import { MAX_DEPTH } from '../../sim/zoning/lots';
 import { BUS } from '../../sim/transit/bus';
 import { METRO } from '../../sim/transit/metro';
+import { DEPARTMENTS } from '../../sim/economy/departments';
+import { HAZARD_MIN_POPULATION, RAID_MIN_POPULATION } from '../../sim/hazards/hazards';
 
 /**
  * How the game works, written from the game's own numbers so the assistant's answers
@@ -68,9 +70,9 @@ export function manualSections(): ManualSection[] {
   2. that street has spare power and spare water;
   3. there is demand for that zone type (demand bars in the top bar). Homes need jobs (Shops, Industry); Shops need customers (Homes); Industry needs workers (Homes);
   4. the ground is not too steep or under water.
-- Zoning far from roads stays coloured and never builds. De-zone clears zoning.
+- Zoning far from roads stays coloured and never builds. De-zone clears zoning. Bulldozing a building also clears its zoning, so nothing grows back there until it is zoned again.
 - Buildings go through construction stages, then fill up. They upgrade to level 2-3 with higher land value (services, parks, low pollution and crime).
-- The Zone tool's "Along road" brush (default) zones both sides of any road you drag along, straight, curved or zigzag; "Area" paints a rectangle.`,
+- The Zone tool paints a rectangle: drag beside a road.`,
     },
     {
       id: 'utilities',
@@ -85,7 +87,17 @@ ${facilities}
       text: `Money
 - Hourly income is taxes per zone type (City Bank, B: treasury chart, credit rating, loans and the hourly budget); spending is road upkeep and facility upkeep. Higher taxes lower demand.
 - Loans: ${LOAN_TIERS.map((t) => `${usd(t.amount)} over ${t.hours} hours at ${Math.round(t.rate * 100)}% for cities of ${t.minPopulation.toLocaleString('en-US')}+ residents`).join('; ')}. The bank refuses a loan if all repayments would take more than ${Math.round(DEBT_SERVICE_LIMIT * 100)}% of hourly income, offers only the smallest one while the city loses money, and adds ${Math.round(RISK_PREMIUM * 100)} points of interest for each loan already held.
-- Bulldozing gives no refund.`,
+- Bulldozing gives no refund.
+- Departments (City Bank > Departments) each take a share of hourly income: ${DEPARTMENTS.map((d) => `${d.name} (minimum ${d.min}%, recommended ${d.recommended}%)`).join(', ')}. Below the recommended share residents grow unhappy; above it they are happier. Each January a budget session asks the mayor to set the year's shares.
+- Happiness drives tax income: a city at 50% happiness pays 100% of its taxes, at 75% pays 120%, at 25% only 80%.`,
+    },
+    {
+      id: 'disasters',
+      about: /disaster|earthquake|quake|flood|fire|cyclone|storm|raid|drone|attack|army|defen|military|missile|ruin|rubble|bhukamp|baadh|toofan|hamla|sena|भूकंप|बाढ़|आग|तूफ़ान|तूफान|हमला|सेना|रक्षा|आपदा/i,
+      text: `Disasters and raids (from about ${HAZARD_MIN_POPULATION} residents; can be switched off in City Bank > Departments)
+- Earthquakes, floods (mostly in the monsoon, low riverside land), fires (worst in summer) and cyclones (monsoon and autumn). Cities of ${RAID_MIN_POPULATION.toLocaleString('en-US')}+ residents also face drone raids, more often when the treasury is large.
+- A banner warns before each one. The Disaster management budget gives longer warnings, fewer buildings lost and more people evacuated; fire stations nearby put fires out sooner; the Health budget saves lives. The Defence budget gives earlier raid warnings and shoots down more drones; an Air defence base adds radar and missile batteries.
+- Destroyed buildings leave rubble for a few hours, then the land is rebuilt on its own. Repairs are charged to the treasury, and the city's mood drops for a few hours.`,
     },
     {
       id: 'traffic',

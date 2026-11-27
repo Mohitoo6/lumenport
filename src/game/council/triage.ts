@@ -1,5 +1,5 @@
 import { CELL } from '../../core/constants';
-import { emptyReport, projectBudget } from '../../sim/economy/budget';
+import { emptyReport, cityBudget } from '../../sim/economy/budget';
 import { FIRE_KINDS, FacilityKind, HEALTH_KINDS, POLICE_KINDS, Service } from '../../sim/facilities';
 import type { Sim } from '../../sim/sim';
 import { homesAbove, uncovered } from './briefs';
@@ -65,7 +65,7 @@ export function departmentStress(sim: Sim): Record<MinistryId, { stress: number;
   const noSchool = uncovered(sim, Service.Education);
   const noPolice = uncovered(sim, Service.Police);
   // Today's projection, not last hour's books: the same figure every agent is shown.
-  const net = projectBudget(s.buildings, s.roads, s.tax, s.loans, st, emptyReport(), s.policies, s.metro).net;
+  const net = cityBudget(s, emptyReport(), st).net;
   const runway = net < 0 ? s.funds / -net : Infinity;
   const demand = Math.max(st.demand[1], st.demand[2], st.demand[3]);
   return {

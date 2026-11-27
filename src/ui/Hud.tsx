@@ -8,6 +8,7 @@ import { DEBT_SERVICE_LIMIT, LOAN_TIERS, creditRating } from '../sim/economy/bud
 import { OVERLAYS } from '../render/overlays/dataOverlay';
 import { CitizenFeed, CouncilChamber, IssuesMenu, MinisterRequestCard } from './council/Council';
 import { Inspector } from './council/Inspector';
+import { BankDepartments, BudgetReviewCard, HazardBanner, HazardReportCard } from './Hazards';
 import { AssistantButton, AssistantPanel } from './assistant/Assistant';
 import { CAMPUS_FACILITIES, FACILITIES, FacilityKind, POWER_FACILITIES, SERVICE_FACILITIES, TRANSIT_FACILITIES, WATER_FACILITIES } from '../sim/facilities';
 import type { Speed } from '../sim/state';
@@ -147,7 +148,8 @@ function GoalCard(): JSX.Element | null {
 /** A short banner when a goal is reached. */
 function GoalBanner(): JSX.Element | null {
   const b = ui.goalBanner.value;
-  if (!b) return null;
+  // A disaster alert takes the same spot and matters more.
+  if (!b || ui.hazard.value) return null;
   return (
     <div class="goal-banner" role="status">
       <div class="goal-banner-kicker">Goal reached</div>
@@ -349,6 +351,9 @@ function BankBudget(): JSX.Element {
 
       <section>
         <h3 class="label">This hour, as things stand</h3>
+        <p class="muted menu-note">
+          Happiness {Math.round(ui.happiness.value * 100)}: taxpayers deliver {Math.round(b.prosperity * 100)}% of their tax. A happier city earns more.
+        </p>
         {row('Residential tax', b.taxR, 1)}
         {row('Commercial tax', b.taxC, 1)}
         {row('Industrial tax', b.taxI, 1)}
@@ -359,6 +364,7 @@ function BankBudget(): JSX.Element {
         {row('Services', b.services, -1)}
         {(b.fares > 0 || b.transit > 0) && row('Transit upkeep', b.transit, -1)}
         {row('Loan payments', b.loans, -1)}
+        {row('Departments (defence, disasters, schools, health, cleaning)', b.departments, -1)}
         <div class="ledger-row total">
           <span>Net</span>
           <span class={b.net >= 0 ? 'good' : 'bad'}>{`${b.net >= 0 ? '+' : ''}${usd(b.net)}`}</span>
@@ -378,6 +384,7 @@ const BANK_TABS = [
   ['account', 'Account'],
   ['loans', 'Loans'],
   ['budget', 'Budget'],
+  ['departments', 'Departments'],
 ] as const;
 
 /** The City Bank (B, or click the funds): the treasury, loans and the hourly budget. */
@@ -421,6 +428,7 @@ function BudgetPanel(): JSX.Element | null {
       {tab === 'account' && <BankAccount />}
       {tab === 'loans' && <BankLoans />}
       {tab === 'budget' && <BankBudget />}
+      {tab === 'departments' && <BankDepartments />}
     </aside>
   );
 }
@@ -815,7 +823,7 @@ function Toolbar(): JSX.Element {
           </ToolButton>
         </div>
       )}
-      {tool === 'zone' && (
+      {tool === 'zone' && ui.alongRoad.value && (
         <div class="panel options" role="group" aria-label="Zone brush">
           <ToolButton active={ui.zoneMode.value === 'road'} label="Along road" onClick={() => actions.setZoneMode('road')}>
             <IconCurve />
@@ -984,6 +992,9 @@ function Hud(): JSX.Element {
           <TopBar />
           <Alerts />
           <GoalBanner />
+          <HazardBanner />
+          <HazardReportCard />
+          <BudgetReviewCard />
           <BudgetPanel />
           <Menu />
           <Inspect />

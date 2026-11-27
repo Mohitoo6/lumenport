@@ -39,6 +39,8 @@ export const enum FacilityKind {
   FireHQ = 23,
   /** A domed indoor arena for sport and concerts. */
   IndoorStadium = 24,
+  /** An air defence base: radar, missile batteries and the city regiment. */
+  DefenceBase = 25,
 }
 
 /** Which coverage layer a service facility feeds. */
@@ -113,6 +115,7 @@ export const FACILITIES: Record<number, FacilitySpec> = {
   [FacilityKind.MarketStreet]: { name: 'Bazaar street', size: 2, length: 4, cost: 8500, upkeep: 110, power: 0, water: 0, needsShore: false, blurb: 'Lively pedestrian market lane with colourful stalls and evening lights.', service: Service.Park, radius: 22, jobs: 110, budget: 'service' },
   [FacilityKind.Hospital]: { name: 'Hospital', size: 5, length: 6, cost: 24000, upkeep: 950, power: 0, water: 0, needsShore: false, blurb: 'A large multi-speciality hospital: health cover for a whole district, an emergency wing and jobs for doctors and nurses.', service: Service.Health, radius: 80, jobs: 220, minPopulation: 2000 },
   [FacilityKind.IndoorStadium]: { name: 'Indoor stadium', size: 10, cost: 30000, upkeep: 560, power: 0, water: 0, needsShore: false, blurb: 'A domed arena for kabaddi, badminton and concerts: lifts happiness and land value across the district, draws crowds at night and gives 90 jobs.', service: Service.Park, radius: 42, jobs: 90, maxRelief: 7, minPopulation: 5000 },
+  [FacilityKind.DefenceBase]: { name: 'Air defence base', size: 6, cost: 26000, upkeep: 700, power: 0, water: 0, needsShore: false, blurb: 'Radar dome, missile batteries and the city regiment: earlier raid warnings and more attacking drones shot down. 80 jobs.', service: Service.None, radius: 0, jobs: 80, budget: 'service', minPopulation: 1500 },
   [FacilityKind.TownHall]: { name: 'Town Hall', size: 4, cost: 0, upkeep: 0, power: 0, water: 0, needsShore: false, blurb: 'Seat of the city council. A civic square that lifts the land around it.', service: Service.Park, radius: 22, landmark: true },
 };
 
@@ -133,6 +136,7 @@ export const SERVICE_FACILITIES = [
   FacilityKind.Park,
   FacilityKind.SportsGround,
   FacilityKind.IndoorStadium,
+  FacilityKind.DefenceBase,
 ] as const;
 
 /** Every building of a kind of service, small and big: what counts as "a police station". */
