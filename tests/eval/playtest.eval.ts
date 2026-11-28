@@ -22,6 +22,9 @@ it('plays a city for 40 game hours', () => {
   const sim = Sim.create(2024);
   const s = sim.state;
   const log: string[] = [];
+  sim.events.on('hazardEnded', (r) =>
+    log.push(`     ${r.kind} (severity ${r.severity.toFixed(2)}): ${r.destroyed} destroyed, ${r.casualties} lost, repairs $${r.cost}, ${r.saved} saved${r.drones ? `, ${r.intercepted}/${r.drones} drones down` : ''}`),
+  );
   const place = (kind: number, ci: number, cj: number): boolean => {
     for (let r = 0; r <= 40; r++)
       for (let j = cj - r; j <= cj + r; j++)

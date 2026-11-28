@@ -664,6 +664,10 @@ function TopBar(): JSX.Element {
       <IssuesMenu />
       <AssistantButton />
       <Views />
+      <button type="button" class="panel tour-btn" title="City tour: drive through your city (T)" onClick={() => actions.toggleTour()}>
+        <IconCar />
+        <span>Tour</span>
+      </button>
       <button
         type="button"
         class={`panel menu-btn${ui.showMenu.value ? ' is-on' : ''}`}
@@ -764,6 +768,51 @@ function IconCampus(props: { size?: number }): JSX.Element {
     <svg width={s} height={s} viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M2.5 15.5h13M4 15.5V8.5h3.5v7M10.5 15.5V3h3.5v12.5M5.5 11h.5M12 6h.5M12 9h.5M12 12h.5" />
     </svg>
+  );
+}
+
+function IconCar(): JSX.Element {
+  return (
+    <svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 11.5V9l1.6-3.6A1.5 1.5 0 0 1 6 4.5h6a1.5 1.5 0 0 1 1.4.9L15 9v2.5M2.5 11.5h13v2h-13zM3 9h12" />
+      <circle cx="5.5" cy="13.5" r="1.3" />
+      <circle cx="12.5" cy="13.5" r="1.3" />
+    </svg>
+  );
+}
+
+/** While driving: the speedometer, the street, and the tour's controls. */
+function DrivePanel(): JSX.Element | null {
+  const d = ui.drive.value;
+  if (!d) return null;
+  return (
+    <div class="drive">
+      <div class="panel drive-speed">
+        <strong>{d.kmh}</strong>
+        <span>km/h</span>
+      </div>
+      <div class="panel drive-info">
+        <div class="drive-street">{d.street || '…'}</div>
+        <div class="drive-keys muted">
+          <kbd>W</kbd>
+          <kbd>A</kbd>
+          <kbd>S</kbd>
+          <kbd>D</kbd> drive · <kbd>Shift</kbd> faster · <kbd>Space</kbd> brake · <kbd>C</kbd> camera · <kbd>P</kbd> autopilot
+        </div>
+        {d.blocked && <div class="drive-blocked">Something is in the way: back up with S.</div>}
+      </div>
+      <div class="panel drive-actions">
+        <button type="button" class={`btn${d.auto ? ' is-on' : ''}`} onClick={() => actions.tourAuto()}>
+          {d.auto ? 'Autopilot on' : 'Autopilot'}
+        </button>
+        <button type="button" class="btn" onClick={() => actions.tourView()}>
+          {d.view === 'chase' ? 'Driver view' : 'Chase view'}
+        </button>
+        <button type="button" class="btn drive-exit" onClick={() => actions.toggleTour()}>
+          End tour
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -990,7 +1039,10 @@ function Welcome(): JSX.Element | null {
             <strong>Govern.</strong> When something goes wrong, call the <em>Council</em>: ministers argue from your city's real numbers, code checks every figure and rule, and you make the call.
           </li>
           <li>
-            <strong>Ask.</strong> Stuck? The assistant answers from your city's live data, in English or Hindi.
+            <strong>Protect.</strong> Fund your departments: earthquakes, floods, fires, cyclones and drone raids will test the city, with a warning first.
+          </li>
+          <li>
+            <strong>Explore.</strong> Press <kbd>T</kbd> to drive through your city. Stuck? <em>Ask</em> answers from your city's live data, in English or Hindi.
           </li>
         </ul>
         <div class="welcome-keys">
@@ -1021,21 +1073,27 @@ function Hud(): JSX.Element {
       {city && (
         <>
           <TopBar />
-          <Alerts />
-          <GoalBanner />
           <HazardBanner />
-          <HazardReportCard />
-          <BudgetReviewCard />
-          <BudgetPanel />
-          <Menu />
-          <Inspect />
-          <MinisterRequestCard />
-          <CitizenFeed />
-          <AssistantPanel />
-          <Toolbar />
-          <Help />
-          {/* Outside a meeting the inspector shows the last few meetings' traces. */}
-          {!ui.council.value && <Inspector />}
+          {ui.drive.value ? (
+            <DrivePanel />
+          ) : (
+            <>
+              <Alerts />
+              <GoalBanner />
+              <HazardReportCard />
+              <BudgetReviewCard />
+              <BudgetPanel />
+              <Menu />
+              <Inspect />
+              <MinisterRequestCard />
+              <CitizenFeed />
+              <AssistantPanel />
+              <Toolbar />
+              <Help />
+              {/* Outside a meeting the inspector shows the last few meetings' traces. */}
+              {!ui.council.value && <Inspector />}
+            </>
+          )}
         </>
       )}
       <CouncilChamber />
@@ -1048,6 +1106,21 @@ function Hud(): JSX.Element {
   );
 }
 
+/**
+ * Scales the HUD to the window: full size from about 1360 by 760, down to 78% in the
+ * small iframes game portals use. Below 820 px of height the camera help starts folded.
+ */
+function fitHud(root: HTMLElement): void {
+  const apply = (): void => {
+    const z = Math.max(0.78, Math.min(1, window.innerWidth / 1360, window.innerHeight / 760));
+    root.style.setProperty('--hud-zoom', z.toFixed(3));
+  };
+  apply();
+  window.addEventListener('resize', apply);
+  if (window.innerHeight < 820) ui.showHelp.value = false;
+}
+
 export function mountHud(root: HTMLElement): void {
+  fitHud(root);
   render(<Hud />, root);
 }

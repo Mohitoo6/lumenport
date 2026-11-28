@@ -27,6 +27,8 @@ export const CLOUD_SLOTS: ReadonlyArray<readonly [slot: string, name: string]> =
 ];
 
 export function cloudEnabled(): boolean {
+  // Portals allow no sign-in but their own: the game stays local there.
+  if (import.meta.env.VITE_PORTAL) return false;
   return Boolean(URL_ && ANON);
 }
 

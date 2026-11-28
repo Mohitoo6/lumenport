@@ -30,7 +30,7 @@ export const GOALS: readonly Goal[] = [
   {
     id: 'homes',
     title: 'Zone homes beside it',
-    hint: 'Pick Homes and drag along the street. Houses grow on their own.',
+    hint: 'Pick Homes and drag a box beside the street (up to 4 cells deep). Houses grow on their own.',
     reward: 0,
     progress: (s) => flag(s.zone.some((z) => z !== 0 && zoneType(z) === ZoneType.Residential)),
   },

@@ -202,6 +202,8 @@ export const ui = {
   /** Whole-road zoning, unlocked by a developer code in this browser. */
   alongRoad: signal(false),
   disastersOn: signal(true),
+  /** The city tour: the player's car, while driving (speed, street, camera, autopilot). */
+  drive: signal<import('../game/drive').DriveHud | null>(null),
   /** A developer code unlocked every building in this city. */
   unlockAll: signal(false),
   /** The treasury at the end of each recent game hour, oldest first (this visit only). */
@@ -317,6 +319,10 @@ export interface UiActions {
   setZone(type: number, density: number): void;
   setZoneMode(mode: 'road' | 'area'): void;
   setDepartment(dept: number, share: number): void;
+  /** Starts or ends the city tour (driving). */
+  toggleTour(): void;
+  tourView(): void;
+  tourAuto(): void;
   reviewBudget(): void;
   setDisasters(on: boolean): void;
   dismissHazardReport(): void;
@@ -360,6 +366,9 @@ export const actions: UiActions = {
   setZone: () => {},
   setZoneMode: () => {},
   setDepartment: () => {},
+  toggleTour: () => {},
+  tourView: () => {},
+  tourAuto: () => {},
   reviewBudget: () => {},
   setDisasters: () => {},
   dismissHazardReport: () => {},

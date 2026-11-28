@@ -1,6 +1,6 @@
 # Evaluation of the AI layer, at zero tokens
 
-Run 2026-11-27 13-48-54 (UTC) by `npm run eval:offline` (`tests/eval/offline.eval.ts`). Raw results: `eval/runs/offline-latest.json`.
+Run 2026-11-28 05-37-30 (UTC) by `npm run eval:offline` (`tests/eval/offline.eval.ts`). Raw results: `eval/runs/offline-latest.json`.
 
 **No model was called.** Network access is switched off for the run and every attempt is counted: **0 network calls**. Everything below is plain code, run either on the live pipeline (detectors, fork, triage, offline agents, guardrails, parsers) or on model output that was already paid for in an earlier run. That is what makes it safe to run on every change, on a free tier.
 
@@ -56,9 +56,9 @@ The same pipeline the player sees, with the deterministic agents in every seat. 
 |---|---|---|---|---|---|---|---|---|
 | rush-hour jam | 3 | 7 | 5,321 | yes | C: Start a bus line along Canal Street | pass | yes | yes |
 | power plant replaced by one turbine | 4 | 8 | 5,359 | yes | A: Build 6 wind turbines | pass | yes | yes |
-| one of two water towers removed | 2 | 5 | 2,651 | yes | A: Build 3 water towers | pass | yes | yes |
+| one of two water towers removed | 2 | 5 | 2,653 | yes | A: Build 3 water towers | pass | yes | yes |
 | every tax at 0%, treasury low | 3 | 6 | 4,219 | yes | A: Restore taxes to the standard 9% | pass | yes | yes |
-| no clinic anywhere | 3 | 6 | 3,429 | yes | A: Build a clinic | pass | yes | yes |
+| no clinic anywhere | 3 | 6 | 3,431 | yes | A: Build a clinic | pass | yes | yes |
 | no school anywhere | 3 | 6 | 3,407 | yes | A: Build a school | pass | yes | yes |
 
 ## 4. Guardrails under attack

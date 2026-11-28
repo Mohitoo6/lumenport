@@ -116,6 +116,11 @@ export class ToolManager {
     if (this.active === this.zone) this.zone.describe(this.ctx);
   }
 
+  /** A short message in the hint bar (for things outside the tools, like the city tour). */
+  toast(text: string, tone: 'info' | 'ok' | 'bad' = 'info'): void {
+    this.ctx.toast(text, tone);
+  }
+
   setFacility(kind: number): void {
     this.place.kind = kind;
     ui.facility.value = kind;
@@ -197,7 +202,7 @@ export class ToolManager {
   private onKey = (e: KeyboardEvent): void => {
     const t = e.target as HTMLElement | null;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-    if (ui.council.value) return;
+    if (ui.council.value || ui.drive.value) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     switch (e.code) {
       case 'Escape':

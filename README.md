@@ -103,6 +103,9 @@ off ([full report](docs/EVALUATION.md)):
   sanitation depot and a City Bank headquarters, each strengthening its department; and
   landmarks that draw visitors: a clock tower, a statue square, a library, a giant wheel
   that turns and lights up at night, a museum, a botanical garden and a planetarium.
+- **City tour:** press T (or Tour) to drive your own car through the city, from behind or
+  from the driver's seat, on the real streets and bridges, or let the autopilot take you
+  round.
 - **A living city:** traffic on every road with rush hours, buses and a metro on its
   viaduct, people on the pavements, Indian seasons (summer heat, monsoon rain, winter fog)
   on a day and night cycle, and an AI that reads all of it.

@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
   // on the server, and are never exposed to the page.
   const env = loadEnv(mode, process.cwd(), '');
   return {
+    // Portal builds are served from the portal's own folder: every path must be relative.
+    base: env.VITE_PORTAL ? './' : '/',
     plugins: [preact(), llmProxy(env)],
     server: { port: 5173, strictPort: false },
     build: { target: 'es2022', chunkSizeWarningLimit: 1500 },

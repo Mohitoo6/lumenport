@@ -35,8 +35,8 @@ export const DEPARTMENTS: readonly DeptSpec[] = [
   {
     id: 'defence',
     name: 'Defence and army',
-    min: 2,
-    recommended: 6,
+    min: 1,
+    recommended: 4,
     max: 20,
     moodWeight: 0.025,
     blurb: 'Radar, air defence and the city regiment: warns of raids earlier and shoots down more attacking drones.',
@@ -44,8 +44,8 @@ export const DEPARTMENTS: readonly DeptSpec[] = [
   {
     id: 'disaster',
     name: 'Disaster management',
-    min: 2,
-    recommended: 5,
+    min: 1,
+    recommended: 3,
     max: 20,
     moodWeight: 0.02,
     blurb: 'Early warning, rescue teams and building codes: longer warnings, fewer buildings lost, more people evacuated.',
@@ -53,8 +53,8 @@ export const DEPARTMENTS: readonly DeptSpec[] = [
   {
     id: 'education',
     name: 'Education',
-    min: 3,
-    recommended: 7,
+    min: 2,
+    recommended: 5,
     max: 20,
     moodWeight: 0.06,
     blurb: 'Teachers, books and labs: makes schools and universities count for more.',
@@ -62,8 +62,8 @@ export const DEPARTMENTS: readonly DeptSpec[] = [
   {
     id: 'health',
     name: 'Health',
-    min: 3,
-    recommended: 7,
+    min: 2,
+    recommended: 5,
     max: 20,
     moodWeight: 0.06,
     blurb: 'Doctors, medicines and ambulances: makes clinics and hospitals count for more and saves lives in a disaster.',
@@ -71,8 +71,8 @@ export const DEPARTMENTS: readonly DeptSpec[] = [
   {
     id: 'sanitation',
     name: 'Sanitation and cleaning',
-    min: 2,
-    recommended: 5,
+    min: 1,
+    recommended: 3,
     max: 20,
     moodWeight: 0.06,
     blurb: 'Street sweeping, garbage trucks and drains: cleaner air and streets, fewer complaints.',
@@ -138,10 +138,11 @@ export function deptEffects(shares: readonly number[]): DeptEffects {
 /**
  * How much of their potential the city's taxpayers deliver, from happiness (0..1). A happy
  * city works harder, spends more and pays its taxes; a miserable one does not.
- *   happiness 0.25 -> 80%, 0.5 -> 100%, 0.75 -> 120%, 1 -> 140%
+ *   happiness 0.25 -> 85%, 0.5 -> 100%, 0.75 -> 115%, 1 -> 130%
+ * Gentle on purpose: a city in trouble should be able to climb out, not spiral down.
  */
 export function prosperity(happiness: number): number {
-  return clamp(0.6 + 0.8 * happiness, 0.6, 1.4);
+  return clamp(0.7 + 0.6 * happiness, 0.8, 1.3);
 }
 
 /** What each department's headquarters adds, once built. */

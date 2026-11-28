@@ -1,5 +1,5 @@
 {
-  "stamp": "2026-11-27T13-48-54",
+  "stamp": "2026-11-28T05-37-30",
   "detection": [
     {
       "scenario": "rush-hour jam",
@@ -193,7 +193,7 @@
       "scenario": "one of two water towers removed",
       "seated": 2,
       "wouldCall": 5,
-      "wouldSendTokens": 2651,
+      "wouldSendTokens": 2653,
       "round2": true,
       "reached": "hitl",
       "recommended": "A: Build 3 water towers",
@@ -221,7 +221,7 @@
       "scenario": "no clinic anywhere",
       "seated": 3,
       "wouldCall": 6,
-      "wouldSendTokens": 3429,
+      "wouldSendTokens": 3431,
       "round2": true,
       "reached": "hitl",
       "recommended": "A: Build a clinic",

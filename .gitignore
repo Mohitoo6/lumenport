@@ -26,3 +26,4 @@ scripts/gen-portraits.mjs
 
 # Each evaluation run is kept locally; the repository holds the latest
 eval/runs/offline-2*.json
+dist-crazygames

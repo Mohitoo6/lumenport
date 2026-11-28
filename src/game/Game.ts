@@ -46,6 +46,8 @@ import type { Command, CommandResult } from '../sim/commands';
 import { LOAN_TIERS, creditView, emptyReport, loanOffer, cityBudget } from '../sim/economy/budget';
 import { alongRoadUnlocked, cheatAction, unlockAlongRoad } from './cheats';
 import { HazardsController } from './hazardsController';
+import { portalHappy, portalMute, portalPlaying } from '../platform/portal';
+import { DriveMode } from './drive';
 import { Birds } from '../render/props/birds';
 import { GiantWheels } from '../render/buildings/giantWheel';
 import { HAZARD_NAMES } from '../sim/hazards/hazards';
@@ -123,6 +125,8 @@ export class Game {
   private people: Pedestrians | null = null;
   /** Disasters and raids: effects, alarms, the alert banner. */
   hazards!: HazardsController;
+  /** The city tour: driving the player's car through the city. */
+  drive!: DriveMode;
   private birds: Birds | null = null;
   private wheels: GiantWheels | null = null;
   /** A sky set by a script (for screenshots), instead of the one the calendar gives. */
@@ -248,6 +252,10 @@ export class Game {
     // Scripted screenshot runs keep their cities exactly as scripted.
     sim.autoHazards = !this.options.shots;
     ui.alongRoad.value = alongRoadUnlocked();
+    this.drive = new DriveMode(sim, this.engine.scene);
+    actions.toggleTour = () => this.toggleTour();
+    actions.tourView = () => this.drive.toggleView();
+    actions.tourAuto = () => this.drive.toggleAuto();
     this.cinematic = new Cinematic(this.canvas.parentElement ?? document.body, this.doors);
     this.cinematic.onPhase = (p) => this.onCinePhase(p);
     this.cinematic.onInside = () => {
@@ -388,6 +396,8 @@ export class Game {
     sim.events.on('goalReached', (g) => {
       const next = currentGoal(sim.state);
       ui.goalBanner.value = { title: g.title, reward: sim.state.sandbox ? 0 : g.reward, next: next?.title ?? null };
+      // The big milestones are worth a celebration on a portal.
+      if (g.reward >= 12000) portalHappy();
       this.audio.play('notify');
       clearTimeout(this.goalTimer);
       this.goalTimer = setTimeout(() => (ui.goalBanner.value = null), 6000);
@@ -444,7 +454,8 @@ export class Game {
     ui.speed.value = state.speed;
     // Off by default even in dev builds; backtick shows it.
     ui.showDev.value = false;
-    ui.showHelp.value = !this.options.shots;
+    // The camera help starts open on roomy screens; small ones (portal iframes) keep it folded.
+    ui.showHelp.value = !this.options.shots && window.innerHeight >= 820;
     // Screenshot runs hold the afternoon light unless a test asks otherwise.
     ui.timeMode.value = this.options.shots ? 'day' : 'auto';
     // Scripted runs sit at mid-afternoon, with midday traffic, unless a script sets the time.
@@ -511,6 +522,47 @@ export class Game {
     }
   }
 
+  private driveHudTimer = 0;
+  private tourTipped = false;
+
+  /** Once, when there is a town to see: tell the player about the city tour. */
+  private tipTour(): void {
+    if (this.tourTipped) return;
+    this.tourTipped = true;
+    try {
+      if (localStorage.getItem('metropolis.tip.tour') === '1') return;
+      localStorage.setItem('metropolis.tip.tour', '1');
+    } catch {
+      // Without storage the tip simply shows each visit.
+    }
+    this.tools.toast('Your town is taking shape: press T (or Tour, top right) to drive through it.', 'ok');
+  }
+
+  /** The portal's SDK is ready (or absent): follow its mute switch from now on. */
+  portalReady(): void {
+    portalMute((m) => actions.setMuted(m));
+  }
+
+  /** Starts the city tour on the street nearest the view, or ends it where the car is. */
+  toggleTour(): void {
+    if (this.drive.active) {
+      this.drive.exit();
+      ui.drive.value = null;
+      this.rig.setPose({ x: this.drive.x, z: this.drive.z, dist: 180, pitch: 0.75 }, false);
+      return;
+    }
+    if (ui.council.value || this.cinematic?.phase !== 'off') return;
+    const why = this.drive.enter(this.rig.pose.x, this.rig.pose.z);
+    if (why) {
+      this.tools.toast(why, 'bad');
+      return;
+    }
+    this.tools.select('none');
+    ui.showBudget.value = false;
+    ui.showMenu.value = false;
+    ui.drive.value = { kmh: 0, street: '', view: this.drive.view, auto: this.drive.auto, blocked: false };
+  }
+
   /** The Ask box: the developers' test codes are handled here, everything else by the assistant. */
   private async ask(q: string): Promise<void> {
     const code = await cheatAction(q);
@@ -563,7 +615,18 @@ export class Game {
       return;
     }
     if (e.metaKey || e.ctrlKey) return;
+    // Driving: the car has its own keys (see drive.ts); these few run the tour.
+    if (this.drive?.active) {
+      if (e.code === 'Escape' || e.code === 'KeyT') this.toggleTour();
+      else if (e.code === 'KeyC') this.drive.toggleView();
+      else if (e.code === 'KeyP') this.drive.toggleAuto();
+      else if (e.code === 'Space') e.preventDefault();
+      return;
+    }
     switch (e.code) {
+      case 'KeyT':
+        this.toggleTour();
+        break;
       case 'Space': {
         e.preventDefault();
         const s = this.sim.state.speed;
@@ -719,7 +782,24 @@ export class Game {
     const cine = this.cinematic?.update(dt, this.rig.camera) ?? false;
     const inside = this.cinematic?.inside ?? false;
     const before = this.rig.pose;
-    if (!cine) {
+    const driving = !cine && (this.drive?.active ?? false);
+    if (driving) {
+      // The car drives the camera. The rig follows it so shadows, trees and people are
+      // fitted around the car.
+      const hud = this.drive.update(dt, this.rig.camera, this.atmosphere.night);
+      this.rig.pose.x = this.drive.x;
+      this.rig.pose.z = this.drive.z;
+      this.rig.pose.dist = 60;
+      this.rig.goal.x = this.drive.x;
+      this.rig.goal.z = this.drive.z;
+      this.rig.focusY = this.drive.y;
+      this.driveHudTimer -= dt;
+      if (this.driveHudTimer <= 0) {
+        this.driveHudTimer = 0.1;
+        ui.drive.value = hud;
+      }
+      this.shadowDirty = true;
+    } else if (!cine) {
       this.input?.update(dt);
       this.flyIntro(dt);
       const bx = before.x;
@@ -857,6 +937,7 @@ export class Game {
       ui.funds.value = Math.floor(state.funds);
       ui.population.value = st.population;
       if (st.population >= SIGNIN_NUDGE_POPULATION) this.nudgeSignIn();
+      if (st.population >= 300 && !this.options.shots) this.tipTour();
       ui.demand.value = [st.demand[1], st.demand[2], st.demand[3]];
       ui.budget.value = cityBudget(state, emptyReport(), st);
       ui.tax.value = [state.tax[1], state.tax[2], state.tax[3]];
@@ -881,6 +962,8 @@ export class Game {
       } else ui.goal.value = null;
       ui.inspect.value = this.inspectId >= 0 ? this.describe(this.inspectId) : null;
       this.hazards?.hud();
+      // Portals want to know when the player is actually playing.
+      portalPlaying(this.ready && ui.loading.value === null && !ui.intro.value && state.speed > 0 && !ui.showMenu.value && !ui.council.value);
     }
     this.fpsFrames++;
     this.fpsTime += dt;

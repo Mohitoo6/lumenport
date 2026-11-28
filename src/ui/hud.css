@@ -1848,3 +1848,139 @@ kbd {
   font-size: 15px;
   font-weight: 650;
 }
+
+/* City tour */
+
+.tour-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.tour-btn:hover {
+  color: var(--text);
+}
+
+.drive {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  pointer-events: none !important;
+}
+
+.drive > * {
+  pointer-events: auto;
+}
+
+.drive-speed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 92px;
+  padding: 8px 14px;
+}
+
+.drive-speed strong {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  font-family: var(--mono);
+  color: var(--accent);
+}
+
+.drive-speed span {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.drive-info {
+  padding: 9px 14px;
+  min-width: 300px;
+}
+
+.drive-street {
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.drive-keys {
+  margin-top: 5px;
+  font-size: 11.5px;
+}
+
+.drive-blocked {
+  margin-top: 5px;
+  font-size: 12px;
+  color: var(--bad);
+}
+
+.drive-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+}
+
+.drive-actions .btn.is-on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.drive-exit {
+  border-color: rgba(255, 114, 98, 0.45);
+}
+
+/*
+ * Small windows. Portals embed the game in iframes as small as 907 x 510, so the HUD
+ * scales down (to no less than 78%, so text stays readable; see `fitHud` in Hud.tsx)
+ * and the least important parts make room.
+ */
+#hud {
+  zoom: var(--hud-zoom, 1);
+}
+
+@media (max-width: 1420px) {
+  .weather {
+    display: none;
+  }
+  .city {
+    min-width: 0;
+    padding: 8px 12px 9px;
+  }
+  .stat {
+    padding: 6px 10px 7px;
+  }
+  .clock .label {
+    display: none;
+  }
+}
+
+@media (max-width: 1180px) {
+  .views-btn > span,
+  .tour-btn > span,
+  .assistant-btn > span {
+    display: none;
+  }
+  .tool-btn {
+    min-width: 52px;
+    padding: 7px 7px 6px;
+  }
+  .toolbar-sep {
+    margin: 6px 2px;
+  }
+  .drive-keys {
+    display: none;
+  }
+  .drive-info {
+    min-width: 0;
+  }
+}

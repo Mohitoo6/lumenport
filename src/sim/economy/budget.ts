@@ -221,7 +221,7 @@ export function cityBudget(s: BudgetSource, out: BudgetReport = emptyReport(), s
 export const AIRPORT = { cargo: 0.6, passengers: 0.04, tourism: 0.14 };
 
 /** Hourly tax per resident or worker at a 1% rate. */
-const TAX_BASE = { r: 0.15, c: 0.26, i: 0.2 };
+const TAX_BASE = { r: 0.162, c: 0.28, i: 0.216 };
 
 /**
  * What the city would earn and spend in an hour as it stands today. Called at each hour

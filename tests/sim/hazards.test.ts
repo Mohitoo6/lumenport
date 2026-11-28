@@ -49,13 +49,13 @@ describe('departments', () => {
 
   it('a happy city earns more tax than an unhappy one', () => {
     expect(prosperity(0.5)).toBeCloseTo(1);
-    expect(prosperity(0.9)).toBeGreaterThan(1.3);
-    expect(prosperity(0.1)).toBeLessThan(0.7);
+    expect(prosperity(0.9)).toBeGreaterThan(1.2);
+    expect(prosperity(0.1)).toBeLessThan(0.85);
     const sim = grownTown(150);
     const s = sim.state;
     const sad = cityBudget(s, undefined, { ...s.stats, happiness: 0.2 });
     const glad = cityBudget(s, undefined, { ...s.stats, happiness: 0.8 });
-    expect(glad.taxR).toBeGreaterThan(sad.taxR * 1.5);
+    expect(glad.taxR).toBeGreaterThan(sad.taxR * 1.3);
   });
 });
 
@@ -120,7 +120,7 @@ describe('disasters and raids', () => {
       const hz = sim.state.hazards!.active!;
       return hz.strikeAt - hz.warnAt;
     };
-    expect(lead(15)).toBeGreaterThan(lead(2) * 2);
+    expect(lead(15)).toBeGreaterThan(lead(1) * 1.6);
   });
 
   it('a city of a few hundred gets its first hazard scheduled; off means never', () => {

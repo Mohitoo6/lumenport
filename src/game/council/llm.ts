@@ -6,6 +6,7 @@ import type { CouncilOption } from './options';
 import { policyTurn, policyVerdict, type Lang } from './policy';
 import { extractJson } from './schemas';
 import { hashText, readJson, type KV } from './storage';
+import { apiUrl } from '../../platform/portal';
 
 export interface LlmRequest {
   system: string;
@@ -82,7 +83,7 @@ export class HttpTransport implements Transport {
   readonly label = 'AI';
 
   async complete(req: LlmRequest, signal?: AbortSignal): Promise<LlmReply> {
-    const res = await fetch('/api/llm', {
+    const res = await fetch(apiUrl('/api/llm'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ system: req.system, user: req.user, maxTokens: req.maxTokens, json: true, schema: req.schema, schemaName: req.schemaName, ...ownKeyField() }),
@@ -112,7 +113,7 @@ export async function aiStatus(): Promise<AiStatus> {
   const own = loadOwnKey();
   if (own) return { ready: true, providers: [`Your key · ${own.model}`], health: [] };
   try {
-    const res = await fetch('/api/llm/status');
+    const res = await fetch(apiUrl('/api/llm/status'));
     if (!res.ok) return { ready: false, providers: [], health: [] };
     const data = (await res.json()) as Partial<AiStatus>;
     return { ready: data.ready === true, providers: data.providers ?? [], health: data.health ?? [] };

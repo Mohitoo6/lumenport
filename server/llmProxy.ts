@@ -266,8 +266,30 @@ export function ownProvider(o: { baseUrl?: unknown; model?: unknown; apiKey?: un
 export function llmHandler(env: Record<string, string | undefined>, opts: { public?: boolean } = {}) {
   const providers = readProviders(env);
   const guard = opts.public || env.LLM_PUBLIC === '1' ? new Guard(limitsFrom(env)) : null;
+  // Portal builds call this server from the portal's domain: allow those origins.
+  const allowed = (env.LLM_ALLOWED_ORIGINS ?? 'crazygames.com,crazygames.io').split(',').map((d) => d.trim()).filter(Boolean);
   return async (req: IncomingMessage & { body?: unknown }, res: ServerResponse, next?: () => void): Promise<void> => {
     const url = (req.url ?? '').split('?')[0];
+    const origin = req.headers.origin;
+    if (origin && url?.startsWith('/api/llm')) {
+      let host = '';
+      try {
+        host = new URL(origin).hostname;
+      } catch {
+        host = '';
+      }
+      if (allowed.some((d) => host === d || host.endsWith(`.${d}`))) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        if (req.method === 'OPTIONS') {
+          res.statusCode = 204;
+          res.end();
+          return;
+        }
+      }
+    }
     if (url === '/api/llm/status' && req.method === 'GET') {
       send(res, 200, { ready: providers.length > 0, providers: providers.map((p) => `${p.name} · ${p.model}`), health: providerHealth(providers), limited: guard !== null });
       return;

@@ -79,7 +79,7 @@ export interface Hazard {
   /** Next tick damage is rolled (cyclone, fire). */
   nextRoll: number;
   /**
-   * Most buildings one natural disaster may destroy: 2% to 7% of the city by severity.
+   * Most buildings one natural disaster may destroy: 1.5% to 5% of the city by severity.
    * Losing hours of building to one roll of the dice is no fun, however realistic.
    */
   cap?: number;
@@ -263,7 +263,7 @@ export function startHazard(h: HazardState, env: HazardEnv, a: StartArgs): Hazar
     saved: 0,
     nextRoll: strikeAt,
     struck: false,
-    cap: Math.max(2, Math.round(homes.length * (0.02 + 0.05 * sev))),
+    cap: Math.max(2, Math.round(homes.length * (0.015 + 0.035 * sev))),
   };
   switch (a.kind) {
     case 'earthquake':
@@ -356,7 +356,8 @@ function roll(hz: Hazard, env: HazardEnv, b: Building, r: number, p: number, mit
       hz.destroyed++;
       const evac = hz.kind === 'raid' ? 0.5 * env.defence : 0.75 * env.preparedness;
       hz.casualties += Math.round(people * LETHALITY[hz.kind] * (1 - evac) * (1.5 - 0.5 * env.health));
-      const bill = Math.round(90 * b.w * b.h * b.level * (1 + zoneDensity(b.zone) * 0.5) + capacityOf(b) * 4);
+      // Owners rebuild; the city pays to clear the site and patch the streets.
+      const bill = Math.round(45 * b.w * b.h * b.level * (1 + zoneDensity(b.zone) * 0.5) + capacityOf(b) * 2);
       hz.cost += bill;
       env.charge(bill);
     }
@@ -384,8 +385,12 @@ export function stepHazards(
     }
     if (tick < h.next) return;
     const rng = new Rng(h.rng);
-    const kind = pickKind(rng, hazardWeights(s.population, s.funds, env.season, env.hasWater));
-    const severity = Math.pow(rng.range(0.15, 1), 1.3);
+    // The city's first disaster is a mild, natural one: a lesson, not a punishment.
+    const first = h.history.length === 0;
+    const weights = hazardWeights(s.population, s.funds, env.season, env.hasWater);
+    if (first) weights.raid = 0;
+    const kind = pickKind(rng, weights);
+    const severity = first ? rng.range(0.15, 0.35) : Math.pow(rng.range(0.15, 1), 1.3);
     h.next = tick + Math.round(rng.range(HAZARD_GAP_HOURS[0], HAZARD_GAP_HOURS[1]) * TICKS_PER_HOUR);
     h.rng = rng.state;
     out.warned = startHazard(h, env, { kind, tick, severity, buildings: s.buildings, population: s.population });
@@ -535,7 +540,7 @@ function endHazard(h: HazardState, tick: number, buildings: ReadonlyArray<Buildi
     // Seeing the sky defended lifts the city a little.
     h.shock = -0.04;
   } else {
-    h.shock = clamp(0.03 + (hz.destroyed / Math.max(10, total + hz.destroyed)) * 1.5 + hz.casualties * 0.0015, 0.03, 0.25);
+    h.shock = clamp(0.03 + (hz.destroyed / Math.max(10, total + hz.destroyed)) * 1.5 + hz.casualties * 0.0015, 0.03, 0.12);
   }
   h.shockAt = tick;
   return rec;
