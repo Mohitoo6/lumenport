@@ -138,6 +138,12 @@ export function AssistantPanel(): JSX.Element | null {
           Ask
         </button>
       </form>
+      <p class="assistant-privacy muted">
+        Questions are answered by an AI provider; please don't type personal details.{' '}
+        <a href={`${import.meta.env.BASE_URL}privacy.html`} target="_blank" rel="noopener">
+          Privacy
+        </a>
+      </p>
     </aside>
   );
 }

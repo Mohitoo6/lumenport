@@ -757,6 +757,11 @@ function Menu(): JSX.Element | null {
           {ui.menuNote.value}
         </p>
       )}
+      <p class="muted menu-note legal">
+        <a href={PRIVACY_URL} target="_blank" rel="noopener">
+          Privacy policy and terms
+        </a>
+      </p>
     </aside>
   );
 }
@@ -1204,6 +1209,8 @@ function DevOverlay(): JSX.Element | null {
 }
 
 const WELCOME_KEY = 'metropolis.welcome.v1';
+/** The privacy policy and terms, shipped with the game (relative on a portal build). */
+export const PRIVACY_URL = `${import.meta.env.BASE_URL}privacy.html`;
 
 function seenWelcome(): boolean {
   try {
@@ -1260,6 +1267,14 @@ function Welcome(): JSX.Element | null {
         <div class="welcome-foot">
           <span class={`welcome-ai ${ai ? 'on' : 'off'}`}>
             {ai === null ? 'Checking the AI…' : ai ? 'AI connected: ministers speak through a language model.' : 'Offline AI: ministers use built-in rule-based agents, at no cost.'}
+            <span class="welcome-legal">
+              {' '}
+              By playing you agree to the{' '}
+              <a href={PRIVACY_URL} target="_blank" rel="noopener">
+                privacy policy and terms
+              </a>
+              .
+            </span>
           </span>
           <button type="button" class="welcome-go" onClick={close}>
             Start building

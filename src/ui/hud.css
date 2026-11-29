@@ -1995,6 +1995,25 @@ kbd {
   color: var(--muted);
 }
 
+/* Privacy links */
+.legal a,
+.welcome-legal a,
+.assistant-privacy a {
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+.welcome-legal {
+  display: block;
+  margin-top: 3px;
+  color: var(--faint);
+}
+
+.assistant-privacy {
+  margin: 6px 2px 0;
+  font-size: 11px;
+}
+
 /* Photo mode */
 .photo-bar {
   position: absolute;
