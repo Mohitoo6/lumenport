@@ -28,3 +28,4 @@ scripts/gen-portraits.mjs
 eval/runs/offline-2*.json
 dist-crazygames
 lumenport-crazygames.zip
+crazygames-assets/
