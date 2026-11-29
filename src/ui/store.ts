@@ -184,8 +184,10 @@ export const ui = {
   water: signal<[number, number]>([0, 0]),
   alerts: signal<string[]>([]),
   /** The goal being worked on (null when all are done), and a banner for one just reached. */
-  goal: signal<{ index: number; total: number; title: string; hint: string; now: number; target: number; reward: number } | null>(null),
+  goal: signal<{ id: string; index: number; total: number; title: string; hint: string; now: number; target: number; reward: number } | null>(null),
   goalBanner: signal<{ title: string; reward: number; next: string | null } | null>(null),
+  /** Buildings the city just grew big enough for: shown for a few seconds. */
+  unlocked: signal<{ names: string[] } | null>(null),
   goalCollapsed: signal(false),
   sandbox: signal(false),
   showBudget: signal(false),
@@ -204,6 +206,22 @@ export const ui = {
   disastersOn: signal(true),
   /** The city tour: the player's car, while driving (speed, street, camera, autopilot). */
   drive: signal<import('../game/drive').DriveHud | null>(null),
+  /** Portal video ads: whether they exist here, whether an ad blocker stops them, the city grant. */
+  ads: signal<{ on: boolean; blocked: boolean; grant: number; grantReadyIn: number }>({ on: false, blocked: false, grant: 0, grantReadyIn: 0 }),
+  /** A video ad is playing: the game is paused and the screen blocked. */
+  adPlaying: signal(false),
+  /** Rubble on the map: how many lots, and what clearing it at once costs. */
+  rubble: signal<{ lots: number; cost: number } | null>(null),
+  /** The challenge under way: its title, how it is going, and hours left. */
+  challenge: signal<{ id: string; title: string; line: string; progress: number; hoursLeft: number } | null>(null),
+  /** A finished challenge's result, until the player chooses what next. */
+  challengeResult: signal<{ id: string; title: string; stars: number; text: string } | null>(null),
+  /** Best stars per challenge in this browser. */
+  challengeStars: signal<Record<string, number>>({}),
+  /** Photo mode: the interface is hidden so the player can frame and save a picture. */
+  photo: signal(false),
+  /** What Undo would take back, or null when there is nothing to undo. */
+  undo: signal<string | null>(null),
   /** A developer code unlocked every building in this city. */
   unlockAll: signal(false),
   /** The treasury at the end of each recent game hour, oldest first (this visit only). */
@@ -252,7 +270,7 @@ export const ui = {
   account: signal<{ enabled: boolean; email: string | null; busy: boolean; note: string }>({ enabled: false, email: null, busy: false, note: '' }),
   cloudSaves: signal<SaveMeta[]>([]),
   /** A cloud city offered on sign-in ("continue where you left off"). */
-  resume: signal<SaveMeta | null>(null),
+  resume: signal<(SaveMeta & { source?: 'cloud' | 'local' | 'portal' }) | null>(null),
   /** "Keep your city safe: sign in": shown once the city is worth keeping, or after a local save. */
   signinNudge: signal(false),
   muted: signal(false),
@@ -341,6 +359,16 @@ export interface UiActions {
   signOut(): void;
   cloudSave(slot: string): void;
   cloudLoad(slot: string): void;
+  /** Loads the city offered by the "Continue" card. */
+  resumeCity(): void;
+  undo(): void;
+  startChallenge(id: string): void;
+  /** After a challenge: 'again', 'back' (to the city before) or 'stay'. */
+  endChallenge(next: 'again' | 'back' | 'stay'): void;
+  adGrant(): void;
+  clearRubble(free: boolean): void;
+  photo(on: boolean): void;
+  savePhoto(): void;
   closeInspect(): void;
 }
 
@@ -387,5 +415,13 @@ export const actions: UiActions = {
   signOut: () => {},
   cloudSave: () => {},
   cloudLoad: () => {},
+  resumeCity: () => {},
+  undo: () => {},
+  startChallenge: () => {},
+  endChallenge: () => {},
+  adGrant: () => {},
+  clearRubble: () => {},
+  photo: () => {},
+  savePhoto: () => {},
   closeInspect: () => {},
 };

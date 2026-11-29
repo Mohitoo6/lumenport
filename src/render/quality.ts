@@ -37,6 +37,15 @@ export function loadQuality(): QualityId {
   return 'balanced';
 }
 
+/** True when the player has picked a graphics setting themselves. */
+export function qualityChosen(): boolean {
+  try {
+    return localStorage.getItem(KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function saveQuality(id: QualityId): void {
   try {
     localStorage.setItem(KEY, id);

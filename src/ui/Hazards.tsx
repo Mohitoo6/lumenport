@@ -84,6 +84,50 @@ export function HazardBanner(): JSX.Element | null {
   );
 }
 
+/** A play icon: a reward needs a short video. */
+export function IconVideo(): JSX.Element {
+  return (
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+      <rect x="0.8" y="2.2" width="12.4" height="9.6" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.4" />
+      <path d="M5.6 4.9v4.2L9.2 7z" />
+    </svg>
+  );
+}
+
+/** Clearing the rubble at once: pay for it, or (on a portal) watch a video. */
+export function RubbleActions(props: { video?: boolean } = {}): JSX.Element | null {
+  const r = ui.rubble.value;
+  if (!r) return null;
+  const ads = ui.ads.value;
+  return (
+    <div class="btn-row rubble-actions">
+      <button type="button" class="btn" disabled={!ui.sandbox.value && ui.funds.value < r.cost} onClick={() => actions.clearRubble(false)}>
+        Clear rubble now · ${r.cost.toLocaleString('en-US')}
+      </button>
+      {ads.on && props.video !== false && (
+        <button type="button" class="btn video-btn" disabled={ads.blocked} title={ads.blocked ? 'Videos are blocked by an ad blocker' : 'Watch a short video to clear the rubble free'} onClick={() => actions.clearRubble(true)}>
+          <IconVideo /> {ads.blocked ? 'Free with a video (blocked by your ad blocker)' : 'Clear free with a video'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** A reminder while rubble lies about: it clears on its own, or at once with the buttons. */
+export function RubbleCard(): JSX.Element | null {
+  const r = ui.rubble.value;
+  if (!r || ui.hazardReport.value || ui.hazard.value) return null;
+  return (
+    <div class="panel rubble-card">
+      <div>
+        <strong>Rubble on {r.lots} lot{r.lots === 1 ? '' : 's'}</strong>
+        <div class="muted">It clears on its own in a few hours, then the land is rebuilt.</div>
+      </div>
+      <RubbleActions video={false} />
+    </div>
+  );
+}
+
 /** What the last disaster cost, and what would have helped. */
 export function HazardReportCard(): JSX.Element | null {
   const r = ui.hazardReport.value;
@@ -105,6 +149,7 @@ export function HazardReportCard(): JSX.Element | null {
         ))}
       </ul>
       <p class="hazard-tip">{r.tip}</p>
+      <RubbleActions />
       <div class="btn-row">
         <button
           type="button"

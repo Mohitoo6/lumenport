@@ -94,7 +94,7 @@ export function ResumeCard(): JSX.Element | null {
         {r.population.toLocaleString('en-US')} residents, saved {when(r.savedAt)}
       </div>
       <div class="btn-row ai-key-row">
-        <button type="button" class="welcome-go" onClick={() => actions.cloudLoad(r.slot)}>
+        <button type="button" class="welcome-go" onClick={() => actions.resumeCity()}>
           Continue
         </button>
         <button type="button" class="btn" onClick={() => (ui.resume.value = null)}>

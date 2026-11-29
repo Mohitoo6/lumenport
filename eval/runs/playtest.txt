@@ -4,66 +4,67 @@
    >> goal 4: Turn on the water
    >> goal 5: Welcome 100 residents (+$3000)
    >> goal 6: Create 60 jobs (+$3000)
-h 1 pop   619  funds   27184  net   332/h  dem R17 C6 I12  happy 44%  jobs 295/340  pw 5/45  goal 7  stalled -  issues fire,health,education
+h 1 pop   773  funds   27462  net   610/h  dem R29 C-1 I0  happy 44%  jobs 361/425  pw 6/45  goal 7  stalled 23  issues fire,health,education
    >> goal 7: Build a clinic (+$2500)
    >> goal 8: Grow into a town: 500 residents (+$6000)
-h 2 pop   973  funds      41  net   757/h  dem R22 C6 I2  happy 48%  jobs 509/535  pw 8/45  goal 9  stalled -  issues fire,education,water
+h 2 pop   990  funds     265  net   771/h  dem R22 C-4 I10  happy 47%  jobs 510/545  pw 8/45  goal 9  stalled 2  issues fire,education,water
    >> goal 9: Open a school (+$3000)
-h 3 pop  1351  funds    3874  net   833/h  dem R13 C-1 I12  happy 50%  jobs 635/743  pw 10/45  goal 10  stalled 2  issues fire,pollution
+h 3 pop  1413  funds    4185  net   920/h  dem R9 C5 I13  happy 48%  jobs 672/777  pw 11/45  goal 10  stalled -  issues fire,pollution
    >> goal 10: Take a problem to the council (+$4000)
-h 4 pop  1617  funds    9251  net  1377/h  dem R9 C4 I20  happy 50%  jobs 769/889  pw 12/45  goal 11  stalled -  issues fire,pollution
-     land R {"ready":4,"unserved":0,"noRoad":35} C {"ready":36,"unserved":0,"noRoad":80} I {"ready":0,"unserved":0,"noRoad":4}  water 2622/3200  unpowered 0 unwatered 0  buildings 338 constructing 0
-     budget: income 4142 (R 2419 C 865 I 858) roads 210 utilities 840 services 800 loans 0 transit 0
-h 5 pop  1672  funds   10715  net  1464/h  dem R9 C-3 I23  happy 49%  jobs 791/920  pw 12/45  goal 11  stalled 2  issues fire,pollution
-h 6 pop  1695  funds   12208  net  1493/h  dem R8 C0 I24  happy 49%  jobs 791/932  pw 12/45  goal 11  stalled 2  issues fire,pollution,jobs
-h 7 pop  1695  funds   13703  net  1495/h  dem R8 C1 I24  happy 49%  jobs 791/932  pw 12/45  goal 11  stalled 2  issues fire,pollution,jobs
-h 8 pop  1695  funds     203  net  1536/h  dem R11 C-8 I24  happy 49%  jobs 811/932  pw 13/45  goal 11  stalled 2  issues fire,pollution
-h 9 pop  1858  funds   16882  net  1679/h  dem R-1 C1 I30  happy 47%  jobs 822/1022  pw 13/45  goal 11  stalled 12  issues fire,jobs,pollution
-     earthquake (severity 0.20): 2 destroyed, 1 lost, repairs $699, 3 saved
-     land R {"ready":56,"unserved":0,"noRoad":143} C {"ready":29,"unserved":80,"noRoad":305} I {"ready":0,"unserved":80,"noRoad":244}  water 2864/3200  unpowered 0 unwatered 0  buildings 344 constructing 1
-     budget: income 4362 (R 2652 C 905 I 805) roads 240 utilities 950 services 800 loans 529 transit 0
-h10 pop  1910  funds   14464  net  1081/h  dem R-2 C-3 I34  happy 42%  jobs 812/1051  pw 13/45  goal 11  stalled 12  issues fire,jobs,pollution
-h11 pop  1910  funds   15481  net  1017/h  dem R-1 C2 I34  happy 44%  jobs 815/1051  pw 13/45  goal 11  stalled 1  issues fire,jobs,pollution
-h12 pop  1910  funds   11532  net  1051/h  dem R0 C2 I33  happy 45%  jobs 818/1051  pw 13/45  goal 11  stalled 12  issues fire,jobs,pollution
-h13 pop  1910  funds   12322  net   790/h  dem R0 C0 I33  happy 47%  jobs 823/1051  pw 13/45  goal 11  stalled 12  issues fire,jobs,pollution
-h14 pop  1910  funds    7637  net   815/h  dem R0 C0 I33  happy 49%  jobs 823/1051  pw 13/45  goal 11  stalled 12  issues fire,jobs,pollution
-     land R {"ready":58,"unserved":0,"noRoad":143} C {"ready":23,"unserved":80,"noRoad":303} I {"ready":0,"unserved":80,"noRoad":244}  water 2876/4800  unpowered 0 unwatered 0  buildings 347 constructing 0
-     budget: income 4618 (R 2792 C 968 I 858) roads 240 utilities 950 services 1460 loans 529 transit 0
-h15 pop  1910  funds    8151  net   514/h  dem R0 C0 I33  happy 50%  jobs 823/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h16 pop  1910  funds    8674  net   523/h  dem R0 C2 I33  happy 51%  jobs 823/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h17 pop  1910  funds    9199  net   525/h  dem R0 C-2 I33  happy 50%  jobs 829/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h18 pop  1910  funds    9736  net   537/h  dem R0 C-1 I33  happy 51%  jobs 829/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h19 pop  1910  funds   10276  net   540/h  dem R0 C-1 I33  happy 51%  jobs 829/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-     land R {"ready":58,"unserved":0,"noRoad":143} C {"ready":22,"unserved":80,"noRoad":300} I {"ready":0,"unserved":80,"noRoad":244}  water 2881/4800  unpowered 0 unwatered 0  buildings 348 constructing 0
-     budget: income 4636 (R 2794 C 984 I 858) roads 240 utilities 950 services 1460 loans 529 transit 0
-h20 pop  1910  funds   10806  net   530/h  dem R0 C-2 I33  happy 51%  jobs 829/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-     raid (severity 0.90): 3 destroyed, 2 lost, repairs $1547, 0 saved, 2/7 drones down
-h21 pop  1910  funds    9629  net   370/h  dem R-2 C6 I33  happy 46%  jobs 801/1051  pw 13/45  goal 11  stalled 1  issues jobs,pollution,fire
-h22 pop  1910  funds   10073  net   444/h  dem R0 C-1 I33  happy 47%  jobs 825/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h23 pop  1910  funds   10542  net   469/h  dem R0 C1 I33  happy 48%  jobs 825/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h24 pop  1910  funds   11022  net   480/h  dem R0 C-2 I33  happy 49%  jobs 825/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-     land R {"ready":58,"unserved":0,"noRoad":143} C {"ready":22,"unserved":80,"noRoad":303} I {"ready":0,"unserved":80,"noRoad":244}  water 2878/4800  unpowered 0 unwatered 0  buildings 350 constructing 0
-     budget: income 4614 (R 2787 C 971 I 856) roads 240 utilities 950 services 1460 loans 529 transit 0
-h25 pop  1910  funds   11534  net   512/h  dem R0 C1 I33  happy 50%  jobs 825/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h26 pop  1910  funds   12064  net   530/h  dem R0 C-4 I33  happy 50%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h27 pop  1910  funds   12591  net   527/h  dem R0 C-3 I33  happy 50%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h28 pop  1910  funds   13130  net   539/h  dem R0 C-2 I33  happy 51%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h29 pop  1910  funds   13669  net   539/h  dem R0 C-4 I33  happy 51%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-     land R {"ready":58,"unserved":0,"noRoad":143} C {"ready":21,"unserved":80,"noRoad":300} I {"ready":0,"unserved":80,"noRoad":244}  water 2883/4800  unpowered 0 unwatered 0  buildings 351 constructing 0
-     budget: income 4651 (R 2800 C 991 I 860) roads 240 utilities 950 services 1460 loans 529 transit 0
-h30 pop  1910  funds   14209  net   540/h  dem R0 C-1 I33  happy 51%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h31 pop  1910  funds   14749  net   540/h  dem R0 C-2 I33  happy 51%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h32 pop  1910  funds   15286  net   537/h  dem R0 C-2 I33  happy 51%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h33 pop  1910  funds   15834  net   548/h  dem R0 C1 I33  happy 51%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h34 pop  1910  funds   16381  net   547/h  dem R0 C0 I33  happy 51%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-     land R {"ready":58,"unserved":0,"noRoad":143} C {"ready":21,"unserved":80,"noRoad":300} I {"ready":0,"unserved":80,"noRoad":244}  water 2883/4800  unpowered 0 unwatered 0  buildings 351 constructing 0
-     budget: income 4631 (R 2788 C 987 I 856) roads 240 utilities 950 services 1460 loans 529 transit 0
-h35 pop  1910  funds   16906  net   525/h  dem R0 C-4 I33  happy 50%  jobs 831/1051  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-     fire (severity 0.63): 13 destroyed, 0 lost, repairs $6712, 0 saved
-h36 pop  1855  funds   10334  net   140/h  dem R-3 C8 I31  happy 41%  jobs 770/1020  pw 13/45  goal 11  stalled 1  issues jobs,pollution,fire
-h37 pop  1855  funds   10637  net   303/h  dem R2 C0 I31  happy 44%  jobs 820/1020  pw 13/45  goal 11  stalled 2  issues pollution,fire,jobs
-h38 pop  1909  funds   11020  net   383/h  dem R-1 C-1 I33  happy 45%  jobs 820/1050  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-h39 pop  1909  funds   11475  net   455/h  dem R1 C-2 I33  happy 47%  jobs 831/1050  pw 13/45  goal 11  stalled 12  issues jobs,pollution,fire
-     land R {"ready":70,"unserved":0,"noRoad":167} C {"ready":21,"unserved":80,"noRoad":300} I {"ready":0,"unserved":80,"noRoad":244}  water 3458/4800  unpowered 0 unwatered 0  buildings 348 constructing 0
-     budget: income 4542 (R 2734 C 968 I 840) roads 240 utilities 950 services 1460 loans 529 transit 0
-h40 pop  1909  funds   11930  net   455/h  dem R1 C0 I33  happy 47%  jobs 831/1050  pw 17/45  goal 11  stalled 12  issues jobs,pollution,fire
+h 4 pop  1638  funds    9578  net  1393/h  dem R12 C0 I18  happy 49%  jobs 777/901  pw 12/45  goal 11  stalled 2  issues fire,pollution
+     land R {"ready":3,"unserved":0,"noRoad":35} C {"ready":37,"unserved":0,"noRoad":69} I {"ready":0,"unserved":0,"noRoad":0}  water 2649/3200  unpowered 0 unwatered 0  buildings 339 constructing 0
+     budget: income 4166 (R 2434 C 843 I 889) roads 210 utilities 840 services 800 loans 0 transit 0
+h 5 pop  1686  funds   11061  net  1483/h  dem R10 C1 I21  happy 48%  jobs 800/927  pw 13/45  goal 11  stalled 2  issues fire,pollution
+h 6 pop  1692  funds   12583  net  1522/h  dem R11 C0 I21  happy 49%  jobs 809/931  pw 13/45  goal 11  stalled 2  issues fire,pollution
+h 7 pop  1698  funds   14107  net  1524/h  dem R10 C1 I21  happy 49%  jobs 809/934  pw 13/45  goal 11  stalled 2  issues fire,pollution
+h 8 pop  1700  funds     590  net  1519/h  dem R10 C-3 I21  happy 48%  jobs 809/935  pw 13/45  goal 11  stalled 2  issues fire,pollution
+     earthquake (severity 0.20): 2 destroyed, 0 lost, repairs $697, 2 saved
+h 9 pop  1833  funds   16114  net  1221/h  dem R-1 C1 I27  happy 28%  jobs 820/1008  pw 13/45  goal 11  stalled 12  issues fire,jobs,pollution
+     land R {"ready":52,"unserved":0,"noRoad":148} C {"ready":23,"unserved":80,"noRoad":293} I {"ready":0,"unserved":80,"noRoad":240}  water 2916/3200  unpowered 0 unwatered 0  buildings 349 constructing 1
+     budget: income 4448 (R 2681 C 906 I 861) roads 240 utilities 950 services 800 loans 529 transit 0
+h10 pop  1918  funds   14465  net  1151/h  dem R0 C1 I30  happy 43%  jobs 837/1055  pw 13/45  goal 11  stalled 12  issues fire,jobs,pollution
+h11 pop  1923  funds   15556  net  1091/h  dem R1 C1 I30  happy 44%  jobs 846/1058  pw 14/45  goal 11  stalled 12  issues fire,jobs,pollution
+h12 pop  1973  funds   11730  net  1174/h  dem R0 C-1 I32  happy 45%  jobs 857/1085  pw 14/45  goal 11  stalled 12  issues fire,jobs,pollution
+h13 pop  1977  funds   12663  net   933/h  dem R0 C1 I32  happy 48%  jobs 857/1087  pw 14/45  goal 11  stalled 12  issues fire,jobs,pollution
+h14 pop  1977  funds    8118  net   955/h  dem R0 C-3 I32  happy 48%  jobs 863/1087  pw 14/45  goal 11  stalled 12  issues fire,jobs,pollution
+     land R {"ready":51,"unserved":0,"noRoad":143} C {"ready":17,"unserved":80,"noRoad":281} I {"ready":0,"unserved":80,"noRoad":240}  water 2991/4800  unpowered 0 unwatered 0  buildings 354 constructing 0
+     budget: income 4802 (R 2889 C 1013 I 900) roads 240 utilities 950 services 1460 loans 529 transit 0
+h15 pop  1977  funds    8781  net   663/h  dem R0 C-1 I32  happy 50%  jobs 863/1087  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h16 pop  1977  funds    9450  net   669/h  dem R0 C-1 I32  happy 51%  jobs 863/1087  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h17 pop  1977  funds   10118  net   668/h  dem R0 C0 I32  happy 51%  jobs 863/1087  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h18 pop  1977  funds   10771  net   653/h  dem R0 C-4 I32  happy 50%  jobs 863/1087  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h19 pop  1977  funds   11439  net   668/h  dem R0 C-1 I32  happy 51%  jobs 863/1087  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+     land R {"ready":51,"unserved":0,"noRoad":143} C {"ready":17,"unserved":80,"noRoad":281} I {"ready":0,"unserved":80,"noRoad":240}  water 2991/4800  unpowered 0 unwatered 0  buildings 354 constructing 0
+     budget: income 4805 (R 2891 C 1013 I 901) roads 240 utilities 950 services 1460 loans 529 transit 0
+h20 pop  1977  funds   12105  net   666/h  dem R0 C-2 I32  happy 50%  jobs 863/1087  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+     fire (severity 0.11): 7 destroyed, 0 lost, repairs $3078, 0 saved
+h21 pop  1960  funds    9463  net   436/h  dem R-2 C4 I33  happy 44%  jobs 826/1078  pw 13/45  goal 11  stalled 1  issues jobs,pollution,education
+h22 pop  1960  funds    9960  net   497/h  dem R-1 C-3 I33  happy 45%  jobs 843/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h23 pop  1960  funds   10497  net   537/h  dem R-1 C1 I33  happy 47%  jobs 843/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h24 pop  1960  funds   11068  net   571/h  dem R1 C-2 I31  happy 48%  jobs 853/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+     land R {"ready":55,"unserved":0,"noRoad":155} C {"ready":18,"unserved":80,"noRoad":284} I {"ready":0,"unserved":80,"noRoad":240}  water 2970/4800  unpowered 0 unwatered 0  buildings 351 constructing 0
+     budget: income 4739 (R 2849 C 995 I 895) roads 240 utilities 950 services 1460 loans 529 transit 0
+h25 pop  1960  funds   11680  net   612/h  dem R1 C-1 I31  happy 49%  jobs 858/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h26 pop  1960  funds   12309  net   629/h  dem R1 C-2 I31  happy 50%  jobs 858/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h27 pop  1960  funds   12961  net   652/h  dem R1 C1 I31  happy 51%  jobs 858/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h28 pop  1960  funds   13600  net   639/h  dem R1 C-1 I31  happy 51%  jobs 858/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h29 pop  1960  funds   14262  net   662/h  dem R1 C-2 I31  happy 51%  jobs 864/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+     land R {"ready":55,"unserved":0,"noRoad":155} C {"ready":17,"unserved":80,"noRoad":281} I {"ready":0,"unserved":80,"noRoad":240}  water 2975/4800  unpowered 0 unwatered 0  buildings 352 constructing 0
+     budget: income 4802 (R 2878 C 1020 I 904) roads 240 utilities 950 services 1460 loans 529 transit 0
+h30 pop  1960  funds   14925  net   663/h  dem R1 C0 I31  happy 51%  jobs 864/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h31 pop  1960  funds   15582  net   657/h  dem R1 C-1 I31  happy 51%  jobs 864/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h32 pop  1960  funds   16239  net   657/h  dem R1 C-1 I31  happy 51%  jobs 864/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+h33 pop  1960  funds   16890  net   651/h  dem R1 C-4 I31  happy 51%  jobs 864/1078  pw 14/45  goal 11  stalled 12  issues jobs,pollution,education
+     raid (severity 0.60): 3 destroyed, 6 lost, repairs $2312, 0 saved, 1/6 drones down
+h34 pop  1906  funds   15020  net   442/h  dem R2 C0 I29  happy 46%  jobs 842/1048  pw 13/45  goal 11  stalled 12  issues jobs,pollution,education
+   >> goal 11: Become a city: 2,000 residents (+$12000)
+     land R {"ready":43,"unserved":0,"noRoad":143} C {"ready":13,"unserved":80,"noRoad":272} I {"ready":0,"unserved":80,"noRoad":240}  water 3025/4800  unpowered 0 unwatered 0  buildings 354 constructing 1
+     budget: income 4727 (R 2871 C 978 I 878) roads 240 utilities 950 services 1460 loans 529 transit 0
+h35 pop  2014  funds   27623  net   603/h  dem R-2 C3 I33  happy 46%  jobs 859/1108  pw 14/45  goal 12  stalled 1  issues jobs,pollution,education
+h36 pop  2014  funds   28274  net   651/h  dem R-1 C2 I33  happy 48%  jobs 866/1108  pw 14/45  goal 12  stalled 1  issues jobs,pollution,education
+h37 pop  2014  funds   28970  net   696/h  dem R0 C-2 I33  happy 49%  jobs 874/1108  pw 14/45  goal 12  stalled 12  issues jobs,pollution,education
+h38 pop  2014  funds   29685  net   715/h  dem R0 C-1 I33  happy 50%  jobs 874/1108  pw 14/45  goal 12  stalled 12  issues jobs,pollution,education
+h39 pop  2014  funds   30421  net   736/h  dem R0 C2 I33  happy 51%  jobs 874/1108  pw 14/45  goal 12  stalled 1  issues jobs,pollution,education
+     land R {"ready":46,"unserved":0,"noRoad":152} C {"ready":16,"unserved":80,"noRoad":275} I {"ready":0,"unserved":80,"noRoad":240}  water 3644/4800  unpowered 0 unwatered 0  buildings 356 constructing 0
+     budget: income 4816 (R 2902 C 1026 I 888) roads 240 utilities 950 services 1460 loans 529 transit 0
+h40 pop  2014  funds   31095  net   674/h  dem R0 C-4 I33  happy 48%  jobs 874/1108  pw 17/45  goal 12  stalled 12  issues jobs,pollution,education

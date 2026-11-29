@@ -39,6 +39,11 @@ export type Command =
   | { type: 'reviewBudget' }
   /** Starts a disaster or raid now (developer codes, tests). */
   | { type: 'triggerHazard'; kind: import('./hazards/hazards').HazardKind; severity?: number }
+  /**
+   * Clears every ruin now, so the land can be built on again at once. `free` when a
+   * portal reward pays for it; otherwise it costs RUBBLE_COST a cell.
+   */
+  | { type: 'clearRubble'; free?: boolean }
   /** Ends the disaster or raid under way, at once (developer codes). */
   | { type: 'cancelHazard' }
   /** Turns automatic disasters and raids on or off. */

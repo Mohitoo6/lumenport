@@ -74,6 +74,17 @@ export type SimEvents = {
  */
 /** Happiness lost (0..1 scale) while the treasury is below zero. */
 export const EMPTY_TREASURY_MOOD = 0.15;
+/** Clearing rubble at once, per cell of ruined lot. */
+export const RUBBLE_COST = 120;
+
+export function rubbleCost(ruins: ReadonlyArray<{ w: number; h: number }>): number {
+  let cells = 0;
+  for (const r of ruins) cells += r.w * r.h;
+  return cells * RUBBLE_COST;
+}
+
+/** Game hour of the first budget session. */
+export const FIRST_BUDGET_HOUR = 12;
 
 export class Sim {
   readonly events = new Emitter<SimEvents>();
@@ -98,6 +109,8 @@ export class Sim {
   private readonly changedIds: number[] = [];
   /** What the departments do, as funded now. Derived, never saved. */
   dept: DeptEffects = deptEffects(sharesOf({}));
+  /** Called before every command is carried out (the game keeps undo snapshots with it). */
+  beforeCommand: ((cmd: Command) => void) | null = null;
   /** Automatic disasters can be held off by scripts (tests, screenshots) without touching the save. */
   autoHazards = true;
   private readonly hazardOut: HazardEvents = { warned: null, struck: null, ended: null };
@@ -138,6 +151,8 @@ export class Sim {
     changed.length = 0;
     const building = s.constructing.length;
     advanceConstruction(s, changed);
+    // A young town builds twice as fast: the first minutes should show things happening.
+    if (this.earlyBoom()) advanceConstruction(s, changed);
     if (s.constructing.length !== building) this.utilDirty = true;
     const newStep = s.tick % TICKS_PER_STEP === 0;
     if (newStep) {
@@ -167,7 +182,12 @@ export class Sim {
       for (const g of advanceGoals(s)) this.events.emit('goalReached', g);
       this.events.emit('stepPassed', step);
       // The budget settles on the hour.
-      if (s.tick % TICKS_PER_HOUR === 0) this.settleBudget(s.tick / TICKS_PER_HOUR);
+      if (s.tick % TICKS_PER_HOUR === 0) {
+        this.settleBudget(s.tick / TICKS_PER_HOUR);
+        // The first budget session comes early (12 hours in, about 12 minutes of play), so
+        // players meet the departments long before the first January.
+        if (s.tick / TICKS_PER_HOUR === FIRST_BUDGET_HOUR && !(s.budgetReviews ?? 0) && s.stats.population > 0) this.events.emit('budgetReview', dateOf(s.tick).year);
+      }
       // The day turns at midnight; a city is founded at START_HOUR.
       if ((s.tick + START_HOUR * TICKS_PER_HOUR) % TICKS_PER_DAY === 0) {
         this.events.emit('dayPassed', (s.tick + START_HOUR * TICKS_PER_HOUR) / TICKS_PER_DAY);
@@ -319,7 +339,7 @@ export class Sim {
     const rng = new Rng(s.rng);
     const result: GrowthResult = { spawned: [], upgraded: [] };
     const rates = this.rates;
-    for (let t = 1; t <= 3; t++) rates[t] = s.sandbox ? this.growthRate : growthRateFor(s.stats.demand[t]!);
+    for (let t = 1; t <= 3; t++) rates[t] = s.sandbox ? this.growthRate : Math.min(1, growthRateFor(s.stats.demand[t]!) * (this.earlyBoom() ? 1.6 : 1));
     // Nothing grows on rubble until the site is cleared.
     const ruins = s.hazards?.ruins ?? [];
     const free = (i: number, j: number): boolean => !ruins.some((r) => i >= r.x && i < r.x + r.w && j >= r.y && j < r.y + r.h);
@@ -387,6 +407,13 @@ export class Sim {
     const s = this.state;
     const has = (k: number): boolean => s.buildings.some((b) => b && b.kind === k && b.progress >= 1);
     return withHeadquarters(deptEffects(sharesOf(s)), { army: has(FacilityKind.ArmyHQ), disaster: has(FacilityKind.DisasterHQ), sanitation: has(FacilityKind.SanitationHQ) });
+  }
+
+  /** Below this many residents a new town grows faster (see `tick` and `grow`). */
+  static readonly BOOM_UNTIL = 500;
+
+  private earlyBoom(): boolean {
+    return !this.state.sandbox && this.state.stats.population < Sim.BOOM_UNTIL;
   }
 
   /** What the hazards module needs to know about the city right now. */
@@ -500,6 +527,7 @@ export class Sim {
 
   /** Carries out a player command and announces the outcome. */
   apply(cmd: Command): CommandResult {
+    this.beforeCommand?.(cmd);
     const result = this.run(cmd);
     // A station that was demolished (or built over) takes its lines with it.
     if (result.ok && pruneMetro(this.state)) this.events.emit('metroChanged', null);
@@ -731,6 +759,7 @@ export class Sim {
       }
       case 'reviewBudget':
         s.budgetYear = dateOf(s.tick).year;
+        s.budgetReviews = (s.budgetReviews ?? 0) + 1;
         return OK;
       case 'triggerHazard': {
         s.hazards ??= emptyHazards(s.seed);
@@ -739,6 +768,15 @@ export class Sim {
         if (!hz) return fail('Nothing here for it to hit yet');
         this.events.emit('hazardWarned', hz);
         return OK;
+      }
+      case 'clearRubble': {
+        const ruins = s.hazards?.ruins ?? [];
+        if (ruins.length === 0) return fail('There is no rubble to clear');
+        const cost = cmd.free ? 0 : rubbleCost(ruins);
+        if (!this.charge(cost)) return fail(`Not enough money: clearing the rubble costs $${cost.toLocaleString('en-US')}`);
+        for (const r of ruins) r.until = s.tick;
+        this.clearRuins();
+        return { ok: true, cost, count: ruins.length };
       }
       case 'cancelHazard':
         if (!s.hazards?.active) return fail('Nothing is happening');

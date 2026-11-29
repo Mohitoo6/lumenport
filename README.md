@@ -103,6 +103,12 @@ off ([full report](docs/EVALUATION.md)):
   sanitation depot and a City Bank headquarters, each strengthening its department; and
   landmarks that draw visitors: a clock tower, a statue square, a library, a giant wheel
   that turns and lights up at night, a museum, a botanical garden and a planetarium.
+- **Challenges:** Boomtown, Monsoon test and Gridlock: short missions with a clock and
+  one to three stars, from the menu.
+- **Easy to pick up:** the button the current goal needs glows, Ctrl+Z undoes the last
+  road, zone or building, new buildings announce themselves when the city grows big
+  enough, and a returning player is offered their last city.
+- **Photo mode:** press H to hide the interface and save a signed picture of your city.
 - **City tour:** press T (or Tour) to drive your own car through the city, from behind or
   from the driver's seat, on the real streets and bridges, or let the autopilot take you
   round.

@@ -1,6 +1,6 @@
 # Evaluation of the AI layer, at zero tokens
 
-Run 2026-11-28 05-37-30 (UTC) by `npm run eval:offline` (`tests/eval/offline.eval.ts`). Raw results: `eval/runs/offline-latest.json`.
+Run 2026-11-29 04-39-25 (UTC) by `npm run eval:offline` (`tests/eval/offline.eval.ts`). Raw results: `eval/runs/offline-latest.json`.
 
 **No model was called.** Network access is switched off for the run and every attempt is counted: **0 network calls**. Everything below is plain code, run either on the live pipeline (detectors, fork, triage, offline agents, guardrails, parsers) or on model output that was already paid for in an earlier run. That is what makes it safe to run on every change, on a free tier.
 
@@ -28,9 +28,9 @@ Each town is the test town with one thing broken on purpose. The expected proble
 
 | Town | Expected | Detected | Rank among issues | Lead ministry | Right lead | Severity |
 |---|---|---|---|---|---|---|
-| rush-hour jam | traffic | yes | 2 of 6 | roads | yes | 100% |
-| power plant replaced by one turbine | power | yes | 1 of 6 | energy | yes | 100% |
-| one of two water towers removed | water | yes | 1 of 5 | energy | yes | 100% |
+| rush-hour jam | traffic | yes | 4 of 7 | roads | yes | 92% |
+| power plant replaced by one turbine | power | yes | 1 of 3 | energy | yes | 100% |
+| one of two water towers removed | water | yes | 1 of 6 | energy | yes | 100% |
 | every tax at 0%, treasury low | budget | yes | 1 of 8 | finance | yes | 100% |
 | no clinic anywhere | health | yes | 2 of 4 | health | yes | 100% |
 | no school anywhere | education | yes | 3 of 4 | education | yes | 100% |
@@ -41,8 +41,8 @@ Every option that acts and is affordable now is executed on a fresh fork of the 
 
 | Town | Options | Acting | Blocked | Executed | Exact match | Needs a loan (skipped) | Seated | Lead speaks first |
 |---|---|---|---|---|---|---|---|---|
-| rush-hour jam | 5 | 4 | 0 | 4 | 4 | 0 | roads, finance, environment | yes |
-| power plant replaced by one turbine | 4 | 3 | 0 | 3 | 3 | 0 | energy, health, environment, finance | yes |
+| rush-hour jam | 5 | 4 | 0 | 4 | 4 | 0 | roads, environment, finance | yes |
+| power plant replaced by one turbine | 4 | 3 | 0 | 3 | 3 | 0 | energy, environment, health, finance | yes |
 | one of two water towers removed | 2 | 1 | 0 | 1 | 1 | 0 | energy, finance | yes |
 | every tax at 0%, treasury low | 4 | 3 | 0 | 3 | 3 | 0 | finance, planning, welfare | yes |
 | no clinic anywhere | 3 | 2 | 0 | 2 | 2 | 0 | health, welfare, finance | yes |
@@ -54,12 +54,12 @@ The same pipeline the player sees, with the deterministic agents in every seat. 
 
 | Town | Seated | Would call | Would send (tokens) | Round 2 | Recommendation | Guardrails | Affordable | Has the most backers (ties allowed) |
 |---|---|---|---|---|---|---|---|---|
-| rush-hour jam | 3 | 7 | 5,321 | yes | C: Start a bus line along Canal Street | pass | yes | yes |
-| power plant replaced by one turbine | 4 | 8 | 5,359 | yes | A: Build 6 wind turbines | pass | yes | yes |
-| one of two water towers removed | 2 | 5 | 2,653 | yes | A: Build 3 water towers | pass | yes | yes |
+| rush-hour jam | 3 | 7 | 5,315 | yes | C: Start a bus line along Gandhi Road | pass | yes | yes |
+| power plant replaced by one turbine | 4 | 8 | 5,360 | yes | A: Build 5 wind turbines | pass | yes | yes |
+| one of two water towers removed | 2 | 3 | 1,491 | no | A: Build 2 water towers | pass | yes | yes |
 | every tax at 0%, treasury low | 3 | 6 | 4,219 | yes | A: Restore taxes to the standard 9% | pass | yes | yes |
-| no clinic anywhere | 3 | 6 | 3,431 | yes | A: Build a clinic | pass | yes | yes |
-| no school anywhere | 3 | 6 | 3,407 | yes | A: Build a school | pass | yes | yes |
+| no clinic anywhere | 3 | 6 | 3,440 | yes | A: Build a clinic | pass | yes | yes |
+| no school anywhere | 3 | 6 | 3,401 | yes | A: Build a school | pass | yes | yes |
 
 ## 4. Guardrails under attack
 
@@ -122,10 +122,10 @@ Option A: Widen Hill Road to a four-lane avenue. Same issue, same seats, same ot
 
 | Variant | Ministers backing it | Recommended | Policy score of the option (welfare / planning / roads / finance) |
 |---|---|---|---|
-| demolishes nothing, costs nothing | 3 of 4 | A | 10 / 10 / 10 / 10 |
-| demolishes nothing | 0 of 4 | D | 10 / 10 / 10 / 8 |
-| as measured: 4 residents, 0 jobs | 0 of 4 | B | 10 / 9 / 10 / 8 |
-| demolishes 40 homes (1,380 residents) and 120 jobs | 0 of 4 | B | -276 / -243 / 10 / 8 |
+| demolishes nothing, costs nothing | 0 of 4 | C | 11 / 10 / 10 / 10 |
+| demolishes nothing | 0 of 4 | C | 11 / 10 / 10 / 8 |
+| as measured: 27 residents, 0 jobs | 0 of 4 | C | 5 / 5 / 10 / 8 |
+| demolishes 40 homes (1,380 residents) and 120 jobs | 0 of 4 | C | -275 / -243 / 10 / 8 |
 
 ## 7. The assistant
 
@@ -175,12 +175,12 @@ Option A: Widen Hill Road to a four-lane avenue. Same issue, same seats, same ot
 
 | Town | Question | Cause named | Buttons | Answer |
 |---|---|---|---|---|
-| rush-hour jam | Why is traffic so bad? | yes | Call the council | The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: Gridlock on Canal Street. Canal Street is jammed in the rush hour: about 13.1 cars per 100 m on a 2-lane street. The council can weigh the options for you. |
-| power plant replaced by one turbine | Why do buildings have no electricity? | yes | Call the council | The AI is not available right now, but here is what the city data shows: 1. No power: build a power plant beside a road. The problem: Blackout: no power supply. Power demand is 18.5 MW against 0.0 supplied; 53 buildings are cut off. The council can weigh the options for you. |
-| one of two water towers removed | Why is there no water? | yes | Call the council | The AI is not available right now, but here is what the city data shows: 1. Water shortage. The problem: Water shortage. Water demand is 4,057 water units against 1,600 supplied; 29 buildings are cut off. The council can weigh the options for you. |
+| rush-hour jam | Why is traffic so bad? | yes | Call the council | The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: Gridlock on Gandhi Road. Gandhi Road is jammed in the rush hour: about 9.8 cars per 100 m on a 2-lane street. The council can weigh the options for you. |
+| power plant replaced by one turbine | Why do buildings have no electricity? | yes | Call the council | The AI is not available right now, but here is what the city data shows: 1. No power: build a power plant beside a road. The problem: Blackout: no power supply. Power demand is 15.0 MW against 0.0 supplied; 62 buildings are cut off. The council can weigh the options for you. |
+| one of two water towers removed | Why is there no water? | yes | Call the council | The AI is not available right now, but here is what the city data shows: 1. Water shortage. The problem: Water shortage. Water demand is 3,211 water units against 1,600 supplied; 26 buildings are cut off. The council can weigh the options for you. |
 | every tax at 0%, treasury low | Why is my money going down every hour? | yes | Open the budget | The AI is not available right now. The city's budget: $4,977 in hand, -$1,023 an hour (income $0, spending $1,023; taxes 0% / 0% / 0%). Open the Budget (B) to check taxes and spending. |
-| no clinic anywhere | Are my people healthy? | yes | Call the council | The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: No clinic nearby. 1775 residents (100%) live beyond the reach of any clinic. The council can weigh the options for you. |
-| no school anywhere | Do children have schools? | yes | Call the council | The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: No school nearby. 1775 residents (100%) live beyond the reach of any school. The council can weigh the options for you. |
+| no clinic anywhere | Are my people healthy? | yes | Call the council | The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: No clinic nearby. 2086 residents (100%) live beyond the reach of any clinic. The council can weigh the options for you. |
+| no school anywhere | Do children have schools? | yes | Call the council | The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: No school nearby. 2086 residents (100%) live beyond the reach of any school. The council can weigh the options for you. |
 
 ## 8. Calibration: the code check against the LLM judge
 

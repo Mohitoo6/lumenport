@@ -1849,6 +1849,155 @@ kbd {
   font-weight: 650;
 }
 
+/* The button the current goal needs pulses until the player picks a tool. */
+.tool-btn.is-hinted {
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--accent);
+  animation: goal-hint 1.4s ease-in-out infinite;
+}
+
+@keyframes goal-hint {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--accent),
+      0 0 18px 4px rgba(255, 180, 84, 0.55);
+    background: rgba(255, 180, 84, 0.14);
+  }
+}
+
+/* Confetti behind a goal or unlock banner. */
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.confetti i {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 7px;
+  height: 11px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: confetti 1.6s cubic-bezier(0.2, 0.7, 0.4, 1) var(--d) forwards;
+}
+
+@keyframes confetti {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * 7px), 140px) rotate(calc(var(--r) * 3));
+  }
+}
+
+.unlock-banner {
+  border-color: rgba(115, 211, 145, 0.55);
+}
+
+.unlock-banner .goal-banner-kicker {
+  color: var(--good);
+}
+
+/* Portal rewards and rubble */
+.video-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.grant .video-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 8px 12px;
+}
+
+.rubble-card {
+  margin-top: 8px;
+  padding: 10px 12px;
+  max-width: 290px;
+  border-color: rgba(255, 114, 98, 0.4);
+}
+
+.rubble-actions {
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.ad-block {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 8, 12, 0.55);
+}
+
+.ad-block .panel {
+  padding: 14px 20px;
+}
+
+/* Challenges */
+.stars {
+  display: inline-flex;
+  gap: 1px;
+  margin-left: 4px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.22);
+}
+
+.stars i {
+  font-style: normal;
+}
+
+.stars i.on {
+  color: #ffc145;
+}
+
+.big-stars .stars {
+  font-size: 38px;
+  gap: 6px;
+  margin: 6px 0 4px;
+}
+
+.challenge-card .challenge-clock {
+  font-family: var(--mono);
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.challenge-row > div:first-child {
+  flex: 1;
+}
+
+.challenge-buttons {
+  margin-top: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Photo mode */
+.photo-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 16px;
+}
+
+.btn.btn-accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: transparent;
+}
+
 /* City tour */
 
 .tour-btn {

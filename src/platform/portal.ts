@@ -12,6 +12,14 @@
 interface CrazySdk {
   init(): Promise<void>;
   environment: 'local' | 'crazygames' | 'disabled';
+  ad?: {
+    requestAd(kind: 'midgame' | 'rewarded', callbacks: { adStarted?: () => void; adFinished?: () => void; adError?: (e: { code?: string }) => void }): unknown;
+    hasAdblock?(): Promise<boolean>;
+  };
+  data?: {
+    getItem(key: string): string | null;
+    setItem(key: string, value: string): void;
+  };
   game: {
     loadingStart(): void;
     loadingStop(): void;
@@ -115,6 +123,57 @@ export function portalMute(fn: (muted: boolean) => void): void {
   muteListener = fn;
   const m = sdk?.game.settings?.muteAudio;
   if (m !== undefined) fn(m);
+}
+
+/** True when the portal's SDK is running (its saves and ads can be used). */
+export function portalActive(): boolean {
+  return sdk !== null;
+}
+
+/** The portal's save slot (synced to the player's portal account when signed in). */
+export function portalGet(key: string): string | null {
+  let v: string | null = null;
+  safely('data.getItem', (x) => (v = x.data?.getItem(key) ?? null));
+  return v;
+}
+
+export function portalSet(key: string, value: string): void {
+  safely('data.setItem', (x) => x.data?.setItem(key, value));
+}
+
+export type AdResult = 'finished' | 'error';
+
+/**
+ * Shows a portal video ad. `started` runs when the video actually begins (mute then);
+ * the promise settles when it ends or fails. Without a portal it fails at once.
+ */
+export function portalAd(kind: 'midgame' | 'rewarded', started: () => void): Promise<AdResult> {
+  return new Promise((resolve) => {
+    if (!sdk?.ad) return resolve('error');
+    let settled = false;
+    const done = (r: AdResult): void => {
+      if (settled) return;
+      settled = true;
+      resolve(r);
+    };
+    try {
+      sdk.ad.requestAd(kind, { adStarted: started, adFinished: () => done('finished'), adError: () => done('error') });
+    } catch {
+      done('error');
+    }
+    // A request that never answers must not hold the game: give up after a minute.
+    setTimeout(() => done('error'), 60_000);
+  });
+}
+
+/** Whether an ad blocker is stopping portal ads (rewards are then shown as unavailable). */
+export async function portalAdblock(): Promise<boolean> {
+  if (!sdk?.ad?.hasAdblock) return false;
+  try {
+    return await sdk.ad.hasAdblock();
+  } catch {
+    return false;
+  }
 }
 
 /** Where the AI endpoint lives: the game's own server, or a hosted one for portal builds. */

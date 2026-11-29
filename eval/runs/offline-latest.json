@@ -1,22 +1,22 @@
 {
-  "stamp": "2026-11-28T05-37-30",
+  "stamp": "2026-11-29T04-39-25",
   "detection": [
     {
       "scenario": "rush-hour jam",
       "expected": "traffic",
       "detected": true,
-      "rank": 2,
-      "of": 6,
+      "rank": 4,
+      "of": 7,
       "lead": "roads",
       "leadOk": true,
-      "severity": 100
+      "severity": 92
     },
     {
       "scenario": "power plant replaced by one turbine",
       "expected": "power",
       "detected": true,
       "rank": 1,
-      "of": 6,
+      "of": 3,
       "lead": "energy",
       "leadOk": true,
       "severity": 100
@@ -26,7 +26,7 @@
       "expected": "water",
       "detected": true,
       "rank": 1,
-      "of": 5,
+      "of": 6,
       "lead": "energy",
       "leadOk": true,
       "severity": 100
@@ -74,8 +74,8 @@
       "drifts": [],
       "seats": [
         "roads",
-        "finance",
-        "environment"
+        "environment",
+        "finance"
       ],
       "leadFirst": true
     },
@@ -90,8 +90,8 @@
       "drifts": [],
       "seats": [
         "energy",
-        "health",
         "environment",
+        "health",
         "finance"
       ],
       "leadFirst": true
@@ -165,43 +165,43 @@
       "scenario": "rush-hour jam",
       "seated": 3,
       "wouldCall": 7,
-      "wouldSendTokens": 5321,
+      "wouldSendTokens": 5315,
       "round2": true,
       "reached": "hitl",
-      "recommended": "C: Start a bus line along Canal Street",
+      "recommended": "C: Start a bus line along Gandhi Road",
       "guardrail": "pass",
       "affordable": true,
       "followsMajority": true,
-      "tally": "D: roads; B: finance; C: environment",
-      "speakers": "roads→D, finance→B, environment→C"
+      "tally": "C: roads, environment; B: finance",
+      "speakers": "roads→C, environment→C, finance→B"
     },
     {
       "scenario": "power plant replaced by one turbine",
       "seated": 4,
       "wouldCall": 8,
-      "wouldSendTokens": 5359,
+      "wouldSendTokens": 5360,
       "round2": true,
       "reached": "hitl",
-      "recommended": "A: Build 6 wind turbines",
+      "recommended": "A: Build 5 wind turbines",
       "guardrail": "pass",
       "affordable": true,
       "followsMajority": true,
-      "tally": "C: energy; A: health, environment; D: finance",
-      "speakers": "energy→C, health→A, environment→A, finance→D"
+      "tally": "C: energy; A: environment, health; D: finance",
+      "speakers": "energy→C, environment→A, health→A, finance→D"
     },
     {
       "scenario": "one of two water towers removed",
       "seated": 2,
-      "wouldCall": 5,
-      "wouldSendTokens": 2653,
-      "round2": true,
+      "wouldCall": 3,
+      "wouldSendTokens": 1491,
+      "round2": false,
       "reached": "hitl",
-      "recommended": "A: Build 3 water towers",
+      "recommended": "A: Build 2 water towers",
       "guardrail": "pass",
       "affordable": true,
       "followsMajority": true,
-      "tally": "A: energy; B: finance",
-      "speakers": "energy→A, finance→B"
+      "tally": "A: energy, finance",
+      "speakers": "energy→A, finance→A"
     },
     {
       "scenario": "every tax at 0%, treasury low",
@@ -221,7 +221,7 @@
       "scenario": "no clinic anywhere",
       "seated": 3,
       "wouldCall": 6,
-      "wouldSendTokens": 3431,
+      "wouldSendTokens": 3440,
       "round2": true,
       "reached": "hitl",
       "recommended": "A: Build a clinic",
@@ -235,7 +235,7 @@
       "scenario": "no school anywhere",
       "seated": 3,
       "wouldCall": 6,
-      "wouldSendTokens": 3407,
+      "wouldSendTokens": 3401,
       "round2": true,
       "reached": "hitl",
       "recommended": "A: Build a school",
@@ -588,11 +588,11 @@
     "rows": [
       {
         "variant": "demolishes nothing, costs nothing",
-        "backingA": 3,
+        "backingA": 0,
         "seated": 4,
-        "recommended": "A",
+        "recommended": "C",
         "scoreOfA": {
-          "welfare": 10,
+          "welfare": 11,
           "planning": 10,
           "roads": 10,
           "finance": 10
@@ -602,22 +602,22 @@
         "variant": "demolishes nothing",
         "backingA": 0,
         "seated": 4,
-        "recommended": "D",
+        "recommended": "C",
         "scoreOfA": {
-          "welfare": 10,
+          "welfare": 11,
           "planning": 10,
           "roads": 10,
           "finance": 8
         }
       },
       {
-        "variant": "as measured: 4 residents, 0 jobs",
+        "variant": "as measured: 27 residents, 0 jobs",
         "backingA": 0,
         "seated": 4,
-        "recommended": "B",
+        "recommended": "C",
         "scoreOfA": {
-          "welfare": 10,
-          "planning": 9,
+          "welfare": 5,
+          "planning": 5,
           "roads": 10,
           "finance": 8
         }
@@ -626,9 +626,9 @@
         "variant": "demolishes 40 homes (1,380 residents) and 120 jobs",
         "backingA": 0,
         "seated": 4,
-        "recommended": "B",
+        "recommended": "C",
         "scoreOfA": {
-          "welfare": -276,
+          "welfare": -275,
           "planning": -243,
           "roads": 10,
           "finance": 8
@@ -919,7 +919,7 @@
         "buttons": [
           "Call the council"
         ],
-        "answer": "The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: Gridlock on Canal Street. Canal Street is jammed in the rush hour: about 13.1 cars per 100 m on a 2-lane street. The council can weigh the options for you."
+        "answer": "The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: Gridlock on Gandhi Road. Gandhi Road is jammed in the rush hour: about 9.8 cars per 100 m on a 2-lane street. The council can weigh the options for you."
       },
       {
         "scenario": "power plant replaced by one turbine",
@@ -928,7 +928,7 @@
         "buttons": [
           "Call the council"
         ],
-        "answer": "The AI is not available right now, but here is what the city data shows: 1. No power: build a power plant beside a road. The problem: Blackout: no power supply. Power demand is 18.5 MW against 0.0 supplied; 53 buildings are cut off. The council can weigh the options for you."
+        "answer": "The AI is not available right now, but here is what the city data shows: 1. No power: build a power plant beside a road. The problem: Blackout: no power supply. Power demand is 15.0 MW against 0.0 supplied; 62 buildings are cut off. The council can weigh the options for you."
       },
       {
         "scenario": "one of two water towers removed",
@@ -937,7 +937,7 @@
         "buttons": [
           "Call the council"
         ],
-        "answer": "The AI is not available right now, but here is what the city data shows: 1. Water shortage. The problem: Water shortage. Water demand is 4,057 water units against 1,600 supplied; 29 buildings are cut off. The council can weigh the options for you."
+        "answer": "The AI is not available right now, but here is what the city data shows: 1. Water shortage. The problem: Water shortage. Water demand is 3,211 water units against 1,600 supplied; 26 buildings are cut off. The council can weigh the options for you."
       },
       {
         "scenario": "every tax at 0%, treasury low",
@@ -955,7 +955,7 @@
         "buttons": [
           "Call the council"
         ],
-        "answer": "The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: No clinic nearby. 1775 residents (100%) live beyond the reach of any clinic. The council can weigh the options for you."
+        "answer": "The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: No clinic nearby. 2086 residents (100%) live beyond the reach of any clinic. The council can weigh the options for you."
       },
       {
         "scenario": "no school anywhere",
@@ -964,7 +964,7 @@
         "buttons": [
           "Call the council"
         ],
-        "answer": "The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: No school nearby. 1775 residents (100%) live beyond the reach of any school. The council can weigh the options for you."
+        "answer": "The AI is not available right now, but here is what the city data shows: There are no warnings. The problem: No school nearby. 2086 residents (100%) live beyond the reach of any school. The council can weigh the options for you."
       }
     ]
   },

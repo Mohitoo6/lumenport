@@ -133,7 +133,8 @@ ${facilities}
       id: 'controls',
       about: /view|overlay|control|key|camera|zoom|rotate|save|load|menu|pause|speed|sound|graphics|how do i (?:move|look|turn)/i,
       text: `Views (top right) colour the map by power, water, traffic, pollution, crime, land value, happiness, police/fire/health/education cover and metro reach.
-Controls: WASD or arrows move, Q/E rotate, R/F tilt, scroll zooms, right-drag orbits, Space pauses, 1-3 set speed, Esc cancels a tool, B budget, V views, M menu (save, load, new city, graphics, sound).`,
+Controls: WASD or arrows move, Q/E rotate, R/F tilt, scroll zooms, right-drag orbits, Space pauses, 1-3 set speed, Esc cancels a tool, Ctrl+Z undoes the last road, zone or building, B budget, V views, M menu (save, load, new city, challenges, graphics, sound), T city tour (drive through the city), H photo mode.
+Challenges (Menu): Boomtown (2,000 residents in 24 hours), Monsoon test (keep a riverside town standing through two floods and a cyclone), Gridlock (get a jammed town moving); one to three stars each.`,
     },
   ];
 }

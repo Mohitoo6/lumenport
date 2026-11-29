@@ -68,6 +68,8 @@ export interface GameState {
   departments?: number[];
   /** The year whose budget the mayor last reviewed (the review opens each January). */
   budgetYear?: number;
+  /** Budget sessions held so far (the first comes 12 hours in). */
+  budgetReviews?: number;
   /** Disasters and raids: what is happening, what happened, the ruins left. Optional for older saves. */
   hazards?: HazardState;
   /** The player turned disasters and raids off (Menu). */

@@ -8,7 +8,8 @@ import { DEBT_SERVICE_LIMIT, LOAN_TIERS, creditRating } from '../sim/economy/bud
 import { OVERLAYS } from '../render/overlays/dataOverlay';
 import { CitizenFeed, CouncilChamber, IssuesMenu, MinisterRequestCard } from './council/Council';
 import { Inspector } from './council/Inspector';
-import { BankDepartments, BudgetReviewCard, HazardBanner, HazardReportCard } from './Hazards';
+import { CHALLENGES } from '../game/challenges';
+import { BankDepartments, BudgetReviewCard, HazardBanner, HazardReportCard, IconVideo, RubbleCard } from './Hazards';
 import { AssistantButton, AssistantPanel } from './assistant/Assistant';
 import { CAMPUS_FACILITIES, CIVIC_FACILITIES, FACILITIES, FacilityKind, LANDMARK_FACILITIES, POWER_FACILITIES, SERVICE_FACILITIES, TRANSIT_FACILITIES, WATER_FACILITIES } from '../sim/facilities';
 import type { Speed } from '../sim/state';
@@ -152,6 +153,7 @@ function GoalBanner(): JSX.Element | null {
   if (!b || ui.hazard.value) return null;
   return (
     <div class="goal-banner" role="status">
+      <Confetti />
       <div class="goal-banner-kicker">Goal reached</div>
       <div class="goal-banner-title">{b.title}</div>
       <div class="goal-banner-sub">
@@ -162,11 +164,135 @@ function GoalBanner(): JSX.Element | null {
   );
 }
 
+const CONFETTI = ['#ffb454', '#73d391', '#5b9bff', '#ff7262', '#c49bff', '#ffe066'];
+
+/** A burst of confetti behind the goal banner. */
+function Confetti(): JSX.Element {
+  return (
+    <div class="confetti" aria-hidden="true">
+      {Array.from({ length: 28 }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            '--x': `${((i * 37) % 100) - 50}`,
+            '--d': `${(i % 7) * 0.06}s`,
+            '--r': `${(i * 53) % 360}deg`,
+            background: CONFETTI[i % CONFETTI.length],
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** "New: Hospital, Police headquarters": the city has grown big enough for them. */
+function UnlockBanner(): JSX.Element | null {
+  const u = ui.unlocked.value;
+  if (!u || ui.goalBanner.value || ui.hazard.value) return null;
+  return (
+    <div class="goal-banner unlock-banner" role="status">
+      <Confetti />
+      <div class="goal-banner-kicker">New buildings unlocked</div>
+      <div class="goal-banner-title">{u.names.join(', ')}</div>
+      <div class="goal-banner-sub">Your city has grown big enough for them. Find them in the toolbar.</div>
+    </div>
+  );
+}
+
+function Stars(props: { n: number; of?: number }): JSX.Element {
+  const of = props.of ?? 3;
+  return (
+    <span class="stars" aria-label={`${props.n} of ${of} stars`}>
+      {Array.from({ length: of }, (_, i) => (
+        <i key={i} class={i < props.n ? 'on' : ''}>
+          ★
+        </i>
+      ))}
+    </span>
+  );
+}
+
+/** The challenge under way: the goal, the clock and the progress. */
+function ChallengeCard(): JSX.Element | null {
+  const c = ui.challenge.value;
+  if (!c) return null;
+  const left = Math.ceil(c.hoursLeft);
+  return (
+    <section class="panel goal challenge-card" aria-label="Challenge">
+      <div class="goal-head">
+        <span class="goal-step">Challenge</span>
+        <span class="challenge-clock">{left} h left</span>
+      </div>
+      <div class="goal-title">{c.title}</div>
+      <div class="goal-hint">{c.line}</div>
+      <div class="goal-progress">
+        <div class="goal-track">
+          <span style={{ width: `${Math.round(Math.min(1, c.progress) * 100)}%` }} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** A challenge's end: the stars, and what next. */
+function ChallengeResult(): JSX.Element | null {
+  const r = ui.challengeResult.value;
+  if (!r) return null;
+  return (
+    <div class="welcome-backdrop" role="dialog" aria-modal="true" aria-label={`${r.title} result`}>
+      <div class="panel welcome challenge-result">
+        <div class="welcome-kicker">Challenge {r.stars > 0 ? 'complete' : 'failed'}</div>
+        <h1>{r.title}</h1>
+        <div class="big-stars">
+          <Stars n={r.stars} />
+        </div>
+        <p>{r.text}</p>
+        <div class="btn-row challenge-buttons">
+          <button type="button" class="welcome-go" onClick={() => actions.endChallenge('again')}>
+            Try again
+          </button>
+          <button type="button" class="btn" onClick={() => actions.endChallenge('back')}>
+            Back to my city
+          </button>
+          <button type="button" class="btn" onClick={() => actions.endChallenge('stay')}>
+            Keep playing this one
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The challenge list, in the menu. */
+function ChallengeList(): JSX.Element {
+  const best = ui.challengeStars.value;
+  return (
+    <section>
+      <h3 class="label">Challenges</h3>
+      {CHALLENGES.map((c) => (
+        <div class="loan challenge-row" key={c.id}>
+          <div>
+            <div>
+              {c.title} <Stars n={best[c.id] ?? 0} />
+            </div>
+            <div class="muted">{c.brief}</div>
+          </div>
+          <button type="button" class="btn" onClick={() => actions.startChallenge(c.id)}>
+            Play
+          </button>
+        </div>
+      ))}
+      <p class="muted menu-note">Your own city is kept in Autosave while you play a challenge.</p>
+    </section>
+  );
+}
+
 function Alerts(): JSX.Element | null {
   const list = ui.alerts.value;
   return (
     <div class="left-stack">
-      <GoalCard />
+      {ui.challenge.value ? <ChallengeCard /> : <GoalCard />}
+      <RubbleCard />
       {list.length > 0 && (
         <ul class="alerts" aria-live="polite">
           {list.map((a) => (
@@ -276,6 +402,7 @@ function BankAccount(): JSX.Element {
         {runway !== null && <p class="bank-warn">At this rate the treasury runs out in about {runway} hours.</p>}
         {b.net < 0 && ui.funds.value <= 0 && <p class="bank-warn">The treasury is empty: services are underfunded and residents are unhappy until the books balance.</p>}
       </section>
+      <GrantOffer />
       <section>
         <h3 class="label">Credit</h3>
         <div class="bank-credit">
@@ -291,6 +418,23 @@ function BankAccount(): JSX.Element {
         </div>
       </section>
     </>
+  );
+}
+
+/** On a portal: a city grant for watching a short video (the bank's loans are the other way to raise money). */
+function GrantOffer(): JSX.Element | null {
+  const a = ui.ads.value;
+  if (!a.on || ui.sandbox.value) return null;
+  const wait = a.grantReadyIn;
+  return (
+    <section class="grant">
+      <h3 class="label">City grant</h3>
+      <p class="muted menu-note">A grant from the state, for watching a short video. Or borrow from the bank in the Loans tab.</p>
+      <button type="button" class="btn video-btn" disabled={a.blocked || wait > 0} onClick={() => actions.adGrant()}>
+        <IconVideo />{' '}
+        {a.blocked ? 'Unavailable: videos are blocked by your ad blocker' : wait > 0 ? `Next grant in ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, '0')}` : `Watch a video: +${usd(a.grant)}`}
+      </button>
+    </section>
   );
 }
 
@@ -494,6 +638,21 @@ function Menu(): JSX.Element | null {
           <IconClose size={12} />
         </button>
       </div>
+
+      <section>
+        <button
+          type="button"
+          class="btn btn-wide"
+          onClick={() => {
+            ui.showMenu.value = false;
+            actions.photo(true);
+          }}
+        >
+          Photo mode (H): take a picture of your city
+        </button>
+      </section>
+
+      <ChallengeList />
 
       <AccountPanel />
 
@@ -735,11 +894,33 @@ function Help(): JSX.Element {
 const ZONE_CLASS = ['', 'zone-r', 'zone-c', 'zone-i'];
 const DENSITIES = ['Low', 'Medium', 'High'];
 
+/**
+ * The toolbar buttons each early goal needs: they pulse until the player picks them, so a
+ * new player is shown where to click, not only told.
+ */
+const GOAL_BUTTONS: Record<string, string[]> = {
+  street: ['Street'],
+  homes: ['Homes'],
+  power: ['Power'],
+  water: ['Water'],
+  jobs: ['Shops', 'Industry'],
+  clinic: ['Services'],
+  school: ['Services'],
+  transit: ['Transit'],
+  airport: ['Transit'],
+};
+
+function goalWants(label: string): boolean {
+  const g = ui.goal.value;
+  if (!g || ui.tool.value !== 'none') return false;
+  return GOAL_BUTTONS[g.id]?.includes(label) ?? false;
+}
+
 function ToolButton(props: { active: boolean; label: string; hotkey?: string; onClick: () => void; children: JSX.Element; danger?: boolean; tone?: string }): JSX.Element {
   return (
     <button
       type="button"
-      class={`tool-btn${props.active ? ' is-active' : ''}${props.danger ? ' is-danger' : ''}${props.tone ? ` ${props.tone}` : ''}`}
+      class={`tool-btn${props.active ? ' is-active' : ''}${props.danger ? ' is-danger' : ''}${props.tone ? ` ${props.tone}` : ''}${!props.active && goalWants(props.label) ? ' is-hinted' : ''}`}
       aria-pressed={props.active}
       title={props.hotkey ? `${props.label} (${props.hotkey})` : props.label}
       onClick={props.onClick}
@@ -767,6 +948,14 @@ function IconCampus(props: { size?: number }): JSX.Element {
   return (
     <svg width={s} height={s} viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M2.5 15.5h13M4 15.5V8.5h3.5v7M10.5 15.5V3h3.5v12.5M5.5 11h.5M12 6h.5M12 9h.5M12 12h.5" />
+    </svg>
+  );
+}
+
+function IconUndo(): JSX.Element {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M6.5 4 3 7.5 6.5 11M3.5 7.5h7a4 4 0 0 1 0 8H8" />
     </svg>
   );
 }
@@ -985,6 +1174,11 @@ function Toolbar(): JSX.Element {
           <IconLandmark size={18} />
         </ToolButton>
         <div class="toolbar-sep" />
+        {ui.undo.value && (
+          <ToolButton active={false} label="Undo" hotkey="Ctrl+Z" onClick={() => actions.undo()}>
+            <IconUndo />
+          </ToolButton>
+        )}
         <ToolButton danger active={tool === 'bulldoze'} label="Bulldoze" hotkey="X" onClick={() => actions.selectTool(tool === 'bulldoze' ? 'none' : 'bulldoze')}>
           <IconBulldoze size={18} />
         </ToolButton>
@@ -1065,12 +1259,34 @@ function Welcome(): JSX.Element | null {
   );
 }
 
+/** Photo mode: only a slim bar, so the city fills the screen. */
+function PhotoBar(): JSX.Element {
+  return (
+    <div class="panel photo-bar">
+      <span class="muted">Photo mode · move the camera to frame your city</span>
+      <button type="button" class="btn btn-accent" onClick={() => actions.savePhoto()}>
+        Save picture
+      </button>
+      <button type="button" class="btn" onClick={() => actions.photo(false)}>
+        Done
+      </button>
+    </div>
+  );
+}
+
 function Hud(): JSX.Element {
   // While the council sits (and on the way in and out) the city's HUD steps aside.
   const city = ui.cinema.value === 'off';
   return (
     <>
-      {city && (
+      <ChallengeResult />
+      {ui.adPlaying.value && (
+        <div class="ad-block" role="status">
+          <div class="panel">Video playing… the city is paused.</div>
+        </div>
+      )}
+      {city && ui.photo.value && <PhotoBar />}
+      {city && !ui.photo.value && (
         <>
           <TopBar />
           <HazardBanner />
@@ -1080,6 +1296,7 @@ function Hud(): JSX.Element {
             <>
               <Alerts />
               <GoalBanner />
+          <UnlockBanner />
               <HazardReportCard />
               <BudgetReviewCard />
               <BudgetPanel />

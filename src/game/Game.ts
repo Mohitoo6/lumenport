@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
-import { MONTH_NAMES, SEASONS, SPEED_FACTOR, TICK_MS, WORLD } from '../core/constants';
+import { MONTH_NAMES, SEASONS, SPEED_FACTOR, TICKS_PER_HOUR, TICK_MS, WORLD } from '../core/constants';
 import { GameAudio } from '../audio/audio';
 import { saves } from '../platform/idb';
-import { cloneState, metaOf, validateState } from '../sim/save/serialize';
+import { cloneState, metaOf, validateState, type SaveMeta } from '../sim/save/serialize';
 import { cloudEnabled, cloudSaves, signInWithEmail, signInWithGoogle, signOut, watchAccount, type Account } from '../platform/cloud';
 import { nudgeDismissals } from '../ui/AccountPanel';
 import { createState, type GameState } from '../sim/state';
@@ -30,7 +30,7 @@ import { CHIEF_SECRETARY, MINISTER_BY_ID } from './council/ministries';
 import { createCityMaterial } from '../render/buildings/cityMaterial';
 import { CITY_LAYERS } from '../render/buildings/geo';
 import { Engine } from '../render/engine';
-import { QUALITY, loadQuality, saveQuality, type Quality, type QualityId } from '../render/quality';
+import { QUALITY, loadQuality, qualityChosen, saveQuality, type Quality, type QualityId } from '../render/quality';
 import { TreeRenderer } from '../render/props/treeRenderer';
 import { createRoadMaterials } from '../render/roads/roadMaterials';
 import { RoadRenderer } from '../render/roads/roadRenderer';
@@ -46,8 +46,12 @@ import type { Command, CommandResult } from '../sim/commands';
 import { LOAN_TIERS, creditView, emptyReport, loanOffer, cityBudget } from '../sim/economy/budget';
 import { alongRoadUnlocked, cheatAction, unlockAlongRoad } from './cheats';
 import { HazardsController } from './hazardsController';
-import { portalHappy, portalMute, portalPlaying } from '../platform/portal';
+import { portalActive, portalGet, portalHappy, portalMute, portalPlaying, portalSet } from '../platform/portal';
+import { decodeCity, encodeCity } from '../platform/compactSave';
 import { DriveMode } from './drive';
+import { Ads } from './ads';
+import { CHALLENGES, bestStars, recordStars, type Challenge, type ChallengeStart } from './challenges';
+import { rubbleCost } from '../sim/sim';
 import { Birds } from '../render/props/birds';
 import { GiantWheels } from '../render/buildings/giantWheel';
 import { HAZARD_NAMES } from '../sim/hazards/hazards';
@@ -74,6 +78,22 @@ export interface GameOptions {
 }
 
 const MAX_TICKS_PER_FRAME = 8;
+/** Commands Undo can take back, and how the toast names them. */
+const UNDO_LABEL: Partial<Record<Command['type'], string>> = {
+  buildRoad: 'the road',
+  upgradeRoad: 'the road upgrade',
+  bulldozeRoad: 'the demolished road',
+  bulldozeBuilding: 'the demolition',
+  zoneRect: 'the zoning',
+  zoneAlong: 'the zoning',
+  placeFacility: 'the new building',
+  buildMetro: 'the metro line',
+  removeMetro: 'the removed metro line',
+};
+const UNDO_DEPTH = 8;
+/** Keys of the city in a portal's save slot. */
+const PORTAL_CITY = 'lumenport.city';
+const PORTAL_META = 'lumenport.meta';
 
 /** Wires the simulation, renderer, input and HUD together and runs the frame loop. */
 export class Game {
@@ -127,6 +147,8 @@ export class Game {
   hazards!: HazardsController;
   /** The city tour: driving the player's car through the city. */
   drive!: DriveMode;
+  /** Portal video ads (portal builds only). */
+  ads!: Ads;
   private birds: Birds | null = null;
   private wheels: GiantWheels | null = null;
   /** A sky set by a script (for screenshots), instead of the one the calendar gives. */
@@ -253,7 +275,29 @@ export class Game {
     sim.autoHazards = !this.options.shots;
     ui.alongRoad.value = alongRoadUnlocked();
     this.drive = new DriveMode(sim, this.engine.scene);
+    this.ads = new Ads(sim, this.audio);
+    actions.adGrant = () =>
+      void this.ads.grant().then((amount) => {
+        if (amount > 0) {
+          ui.funds.value = Math.floor(this.sim.state.funds);
+          this.audio.play('cash');
+          this.tools.toast(`City grant: $${amount.toLocaleString('en-US')} added to the treasury.`, 'ok');
+        } else this.tools.toast('No video right now: try again later, or take a loan from the bank.', 'info');
+      });
+    actions.clearRubble = (free) => {
+      if (!free) {
+        const r = this.sim.apply({ type: 'clearRubble' });
+        this.tools.toast(r.ok ? `Rubble cleared for $${(r.cost ?? 0).toLocaleString('en-US')}: the land will be rebuilt.` : (r.reason ?? 'Nothing to clear'), r.ok ? 'ok' : 'bad');
+        return;
+      }
+      void this.ads.clearRubble().then((ok) => this.tools.toast(ok ? 'Rubble cleared: the land will be rebuilt.' : 'No video right now: the rubble clears on its own in a few hours, or pay to clear it.', ok ? 'ok' : 'info'));
+    };
     actions.toggleTour = () => this.toggleTour();
+    actions.startChallenge = (id) => this.startChallenge(id);
+    actions.endChallenge = (next) => this.endChallenge(next);
+    ui.challengeStars.value = bestStars();
+    actions.photo = (on) => this.setPhoto(on);
+    actions.savePhoto = () => this.savePhoto();
     actions.tourView = () => this.drive.toggleView();
     actions.tourAuto = () => this.drive.toggleAuto();
     this.cinematic = new Cinematic(this.canvas.parentElement ?? document.body, this.doors);
@@ -389,6 +433,12 @@ export class Game {
     };
     ui.muted.value = this.audio.muted;
     sim.events.on('stateReplaced', () => this.onStateReplaced());
+    // Leaving or hiding the tab saves the city, so nothing is lost when a player just closes it.
+    if (!this.options.shots) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && this.ready) void this.autosave();
+      });
+    }
     // The bank's chart: the treasury at the end of each game hour, the last day kept.
     ui.fundsHistory.value = [Math.floor(sim.state.funds)];
     sim.events.on('hourPassed', () => (ui.fundsHistory.value = [...ui.fundsHistory.value, Math.floor(this.sim.state.funds)].slice(-25)));
@@ -402,7 +452,21 @@ export class Game {
       clearTimeout(this.goalTimer);
       this.goalTimer = setTimeout(() => (ui.goalBanner.value = null), 6000);
     });
+    sim.beforeCommand = (cmd) => this.snapshotFor(cmd);
+    // A loaded or new city starts with nothing to undo.
+    sim.events.on('stateReplaced', () => {
+      this.popSeen = -1;
+      // Loading another city ends a challenge (starting one installs its own city).
+      if (!this.startingChallenge && !this.undoing) this.challenge = null;
+      if (this.undoing) return;
+      this.undoStack.length = 0;
+      ui.undo.value = null;
+    });
+    actions.undo = () => this.undo();
     sim.events.on('command', ({ cmd, result }) => {
+      // A refused command changed nothing: its undo snapshot is not needed.
+      if (UNDO_LABEL[cmd.type] && this.undoStack.length && !result.ok) this.undoStack.pop();
+      if (UNDO_LABEL[cmd.type]) ui.undo.value = this.undoStack[this.undoStack.length - 1]?.label ?? null;
       this.assistant?.noteCommand(cmd, result);
       if (!result.ok) {
         if (cmd.type !== 'setTax' && result.reason !== 'Too short') this.audio.play('error');
@@ -523,7 +587,205 @@ export class Game {
   }
 
   private driveHudTimer = 0;
+  /** Undo: the city as it was before each of the last few building commands. */
+  private undoing = false;
+  private readonly undoStack: Array<{ state: GameState; at: number; label: string; disasters: number }> = [];
+
+  /** Keeps a copy of the city before a building command, so it can be taken back. */
+  private snapshotFor(cmd: Command): void {
+    if (this.options.shots || ui.council.value) return;
+    const label = UNDO_LABEL[cmd.type];
+    if (!label) return;
+    this.undoStack.push({ state: cloneState(this.sim.state), at: performance.now(), label, disasters: this.sim.state.hazards?.seq ?? 0 });
+    if (this.undoStack.length > UNDO_DEPTH) this.undoStack.shift();
+  }
+
+  /** Takes back the last building command: the city, and the money spent, as they were. */
+  undo(): void {
+    const s = this.sim.state;
+    const last = this.undoStack[this.undoStack.length - 1];
+    if (!last) return;
+    if (s.hazards?.active || (s.hazards?.seq ?? 0) !== last.disasters) {
+      this.undoStack.length = 0;
+      ui.undo.value = null;
+      this.tools.toast('A disaster has happened since: nothing to undo.', 'bad');
+      return;
+    }
+    this.undoStack.pop();
+    this.undoing = true;
+    const tool = ui.tool.value;
+    const zoneMode = ui.zoneMode.value;
+    const speed = s.speed;
+    last.state.speed = speed;
+    this.loadState(last.state);
+    this.undoing = false;
+    // Loading a city puts the tools away; a player undoing wants to carry on with theirs.
+    if (tool !== 'none') this.tools.select(tool);
+    if (zoneMode !== ui.zoneMode.value) this.tools.setZoneMode(zoneMode);
+    this.tools.toast(`Undone: ${last.label}`, 'ok');
+    ui.undo.value = this.undoStack[this.undoStack.length - 1]?.label ?? null;
+  }
   private tourTipped = false;
+  /** The challenge being played, when it started, what it began with, scheduled disasters done. */
+  private challenge: { c: Challenge; tick: number; start: ChallengeStart; fired: number } | null = null;
+  private startingChallenge = false;
+
+  private startChallenge(id: string): void {
+    const c = CHALLENGES.find((x) => x.id === id);
+    if (!c || this.drive?.active) return;
+    ui.showMenu.value = false;
+    ui.challengeResult.value = null;
+    this.tools.toast(`Preparing "${c.title}"…`, 'info');
+    // Keep the player's own city first (a challenge replaces what is on screen).
+    const keep = this.challenge ? Promise.resolve(true) : this.saveTo('autosave');
+    void keep.then(() => {
+      setTimeout(() => {
+        const state = c.setup((Math.random() * 1e9) | 0);
+        this.startingChallenge = true;
+        this.loadState(state);
+        this.startingChallenge = false;
+        const s = this.sim.state;
+        let built = 0;
+        for (const b of s.buildings) if (b && b.kind === 0 && b.progress >= 1) built++;
+        this.challenge = { c, tick: s.tick, start: { buildings: built, funds: s.funds }, fired: 0 };
+        this.sim.apply({ type: 'setSpeed', speed: 1 });
+        if (built > 0) this.rig.setPose({ x: 1320, z: 640, dist: 780, pitch: 0.85 }, true);
+        this.tools.toast(`${c.title}: ${c.brief}`, 'ok');
+        this.hudTimer = 1;
+      }, 30);
+    });
+  }
+
+  /** Each HUD tick: scheduled disasters, the score, and the end. */
+  private stepChallenge(): void {
+    const ch = this.challenge;
+    if (!ch) {
+      if (ui.challenge.value) ui.challenge.value = null;
+      return;
+    }
+    const s = this.sim.state;
+    const hours = (s.tick - ch.tick) / TICKS_PER_HOUR;
+    const plan = ch.c.hazards ?? [];
+    const next = plan[ch.fired];
+    if (next && hours >= next[0] && !s.hazards?.active) {
+      if (this.sim.apply({ type: 'triggerHazard', kind: next[1], severity: next[2] }).ok) ch.fired++;
+    }
+    const st = ch.c.judge(s, ch.start, hours);
+    ui.challenge.value = { id: ch.c.id, title: ch.c.title, line: st.line, progress: st.progress, hoursLeft: Math.max(0, ch.c.hours - hours) };
+    if (!st.result) return;
+    recordStars(ch.c.id, st.result.stars);
+    ui.challengeStars.value = bestStars();
+    ui.challengeResult.value = { id: ch.c.id, title: ch.c.title, stars: st.result.stars, text: st.result.text };
+    this.challenge = null;
+    ui.challenge.value = null;
+    this.sim.apply({ type: 'setSpeed', speed: 0 });
+    this.audio.play(st.result.stars > 0 ? 'notify' : 'error');
+    if (st.result.stars >= 3) portalHappy();
+  }
+
+  private endChallenge(next: 'again' | 'back' | 'stay'): void {
+    const r = ui.challengeResult.value;
+    ui.challengeResult.value = null;
+    if (next === 'again' && r) return this.startChallenge(r.id);
+    if (next === 'back') void this.loadFrom('autosave');
+    else this.sim.apply({ type: 'setSpeed', speed: 1 });
+  }
+  /** Set by "Save picture": the next rendered frame is captured. */
+  private photoPending = false;
+
+  setPhoto(on: boolean): void {
+    if (on && (ui.council.value || this.drive?.active)) return;
+    if (on) this.tools.select('none');
+    ui.photo.value = on;
+  }
+
+  savePhoto(): void {
+    this.photoPending = true;
+  }
+
+  /** Captures the frame just drawn, signs it with the city's name, and downloads it. */
+  private capturePhoto(): void {
+    this.photoPending = false;
+    const src = this.canvas;
+    const out = document.createElement('canvas');
+    out.width = src.width;
+    out.height = src.height;
+    const g = out.getContext('2d');
+    if (!g) return;
+    g.drawImage(src, 0, 0);
+    const s = this.sim.state;
+    const k = out.height / 900;
+    const pad = 28 * k;
+    g.fillStyle = 'rgba(10, 14, 20, 0.55)';
+    g.fillRect(0, out.height - 74 * k, out.width, 74 * k);
+    g.fillStyle = '#ffb454';
+    g.font = `700 ${26 * k}px Inter, system-ui, sans-serif`;
+    g.fillText(s.cityName, pad, out.height - 38 * k);
+    g.fillStyle = '#eef2f5';
+    g.font = `500 ${15 * k}px Inter, system-ui, sans-serif`;
+    g.fillText(`${s.stats.population.toLocaleString('en-US')} residents · ${ui.dateLabel.value} · built in Lumenport`, pad, out.height - 16 * k);
+    out.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${s.cityName.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'city'}-lumenport.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      this.audio.play('cash');
+    }, 'image/png');
+  }
+  /** First-visit frame-rate check: seconds measured and frames counted, or done. */
+  private perfProbe: { t: number; frames: number; target: number } | null = { t: 0, frames: 0, target: 0 };
+
+  /**
+   * On a first visit, if the default graphics run slowly on this computer (under 28
+   * frames a second over ten seconds of play), drop to battery saver and say so. A player
+   * who has chosen a setting keeps it.
+   */
+  private probePerformance(dt: number): void {
+    const p = this.perfProbe;
+    if (!p) return;
+    if (this.options.shots || qualityChosen() || this.quality.id === 'saver') {
+      this.perfProbe = null;
+      return;
+    }
+    if (!this.ready || ui.loading.value !== null || ui.intro.value || document.visibilityState !== 'visible') return;
+    p.t += dt;
+    p.frames++;
+    p.target += this.targetFps;
+    if (p.t < 10) return;
+    const fps = p.frames / p.t;
+    // The loop paces itself (30 fps when idle), so compare with what it was aiming for.
+    const aim = p.target / p.frames;
+    this.perfProbe = null;
+    if (fps >= Math.min(28, aim * 0.8)) return;
+    this.applyQuality('saver', true);
+    this.tools.toast(`Graphics set to Battery saver for smoother play (${Math.round(fps)} fps before). Change it in Menu > Graphics.`, 'info');
+  }
+  /** The largest population this visit has seen, for "new buildings unlocked". */
+  private popSeen = -1;
+  private unlockTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Announces buildings the city has just grown big enough for. */
+  private checkUnlocks(population: number): void {
+    const s = this.sim.state;
+    if (this.popSeen < 0 || s.sandbox || s.unlockAll) {
+      this.popSeen = population;
+      return;
+    }
+    if (population <= this.popSeen) return;
+    const names: string[] = [];
+    for (const f of Object.values(FACILITIES)) {
+      const need = f.minPopulation;
+      if (need && need > this.popSeen && need <= population) names.push(f.name);
+    }
+    this.popSeen = population;
+    if (names.length === 0 || this.options.shots) return;
+    ui.unlocked.value = { names };
+    this.audio.play('notify');
+    clearTimeout(this.unlockTimer);
+    this.unlockTimer = setTimeout(() => (ui.unlocked.value = null), 7000);
+  }
 
   /** Once, when there is a town to see: tell the player about the city tour. */
   private tipTour(): void {
@@ -538,9 +800,66 @@ export class Game {
     this.tools.toast('Your town is taking shape: press T (or Tour, top right) to drive through it.', 'ok');
   }
 
-  /** The portal's SDK is ready (or absent): follow its mute switch from now on. */
+  /** The portal's SDK is ready (or absent): follow its mute switch, offer the last city. */
   portalReady(): void {
     portalMute((m) => actions.setMuted(m));
+    void this.ads.start();
+    void this.offerResume();
+  }
+
+  /**
+   * "Continue your city?": a returning player is offered their last city, from the
+   * portal's save slot or this browser's autosave (a signed-in player's cloud city, found
+   * later, replaces the offer).
+   */
+  private async offerResume(): Promise<void> {
+    if (this.options.shots) return;
+    actions.resumeCity = () => void this.resumeCity();
+    const meta = portalActive() ? portalGet(PORTAL_META) : null;
+    if (meta) {
+      try {
+        const m = JSON.parse(meta) as SaveMeta;
+        if (m.population > 0 || m.tick > 0) {
+          ui.resume.value = { ...m, source: 'portal' };
+          return;
+        }
+      } catch {
+        // A damaged note: fall through to the browser's own autosave.
+      }
+    }
+    await this.refreshSaves();
+    const local = ui.saves.value.filter((m) => m.tick > 1200).sort((a, b) => b.savedAt - a.savedAt)[0];
+    if (local && !ui.resume.value) ui.resume.value = { ...local, source: 'local' };
+  }
+
+  private async resumeCity(): Promise<void> {
+    const r = ui.resume.value;
+    ui.resume.value = null;
+    if (!r) return;
+    if (r.source === 'cloud' || r.source === undefined) return actions.cloudLoad(r.slot);
+    if (r.source === 'local') return this.loadFrom(r.slot);
+    const text = portalGet(PORTAL_CITY);
+    const state = text ? await decodeCity(text) : 'Nothing saved';
+    if (typeof state === 'string') {
+      this.tools.toast(`Could not load the city: ${state}`, 'bad');
+      return;
+    }
+    this.loadState(state);
+  }
+
+  /** The autosave: this browser, and the portal's slot on a portal build. */
+  private async autosave(): Promise<void> {
+    // During a challenge the autosave keeps the player's own city.
+    if (this.challenge || ui.challengeResult.value) return;
+    await this.saveTo('autosave');
+    if (!portalActive()) return;
+    try {
+      const s = this.sim.state;
+      portalSet(PORTAL_CITY, await encodeCity(s));
+      portalSet(PORTAL_META, JSON.stringify(metaOf('portal', s, Date.now())));
+    } catch (err) {
+      console.warn('[portal save]', err);
+    }
   }
 
   /** Starts the city tour on the street nearest the view, or ends it where the car is. */
@@ -614,6 +933,11 @@ export class Game {
       else if (e.code === 'KeyI' && !e.metaKey && !e.ctrlKey) actions.toggleInspector();
       return;
     }
+    if ((e.metaKey || e.ctrlKey) && e.code === 'KeyZ' && !this.drive?.active) {
+      e.preventDefault();
+      this.undo();
+      return;
+    }
     if (e.metaKey || e.ctrlKey) return;
     // Driving: the car has its own keys (see drive.ts); these few run the tour.
     if (this.drive?.active) {
@@ -623,7 +947,15 @@ export class Game {
       else if (e.code === 'Space') e.preventDefault();
       return;
     }
+    if (ui.photo.value) {
+      if (e.code === 'KeyH' || e.code === 'Escape') this.setPhoto(false);
+      else if (e.code === 'Enter') this.savePhoto();
+      return;
+    }
     switch (e.code) {
+      case 'KeyH':
+        this.setPhoto(true);
+        break;
       case 'KeyT':
         this.toggleTour();
         break;
@@ -749,6 +1081,9 @@ export class Game {
   }
 
   private onCinePhase(p: CinePhase): void {
+    // Back out of the town hall after a meeting: a natural break, where a portal may show
+    // a midgame ad (it decides how often).
+    if (p === 'off' && ui.cinema.value === 'leaving') void this.ads?.midgame();
     ui.cinema.value = p === 'off' ? 'off' : p === 'exit' ? 'leaving' : this.cinematic.inside || p === 'inside' ? 'inside' : 'approach';
   }
 
@@ -901,6 +1236,8 @@ export class Game {
       this.shadowDirty = true;
     } else {
       this.engine.render(dt);
+      // Read the picture straight after drawing it, before the browser clears the canvas.
+      if (this.photoPending) this.capturePhoto();
     }
     this.frameCount++;
 
@@ -913,13 +1250,14 @@ export class Game {
         void this.cloudAutosave();
       }
       this.autosaveTimer += dt;
-      if (this.autosaveTimer > 120) {
+      if (this.autosaveTimer > 90) {
         this.autosaveTimer = 0;
-        void this.saveTo('autosave');
+        void this.autosave();
       }
     }
 
     this.updateHud(dt);
+    this.probePerformance(dt);
   }
 
   private updateHud(dt: number): void {
@@ -938,6 +1276,11 @@ export class Game {
       ui.population.value = st.population;
       if (st.population >= SIGNIN_NUDGE_POPULATION) this.nudgeSignIn();
       if (st.population >= 300 && !this.options.shots) this.tipTour();
+      this.checkUnlocks(st.population);
+      this.stepChallenge();
+      this.ads?.refresh();
+      const ruins = state.hazards?.ruins ?? [];
+      ui.rubble.value = ruins.length ? { lots: ruins.length, cost: rubbleCost(ruins) } : null;
       ui.demand.value = [st.demand[1], st.demand[2], st.demand[3]];
       ui.budget.value = cityBudget(state, emptyReport(), st);
       ui.tax.value = [state.tax[1], state.tax[2], state.tax[3]];
@@ -958,7 +1301,7 @@ export class Game {
       const g = currentGoal(state);
       if (g) {
         const [now, target] = g.progress(state);
-        ui.goal.value = { index: state.goalsDone ?? 0, total: GOALS.length, title: g.title, hint: g.hint, now: Math.min(now, target), target, reward: state.sandbox ? 0 : g.reward };
+        ui.goal.value = { id: g.id, index: state.goalsDone ?? 0, total: GOALS.length, title: g.title, hint: g.hint, now: Math.min(now, target), target, reward: state.sandbox ? 0 : g.reward };
       } else ui.goal.value = null;
       ui.inspect.value = this.inspectId >= 0 ? this.describe(this.inspectId) : null;
       this.hazards?.hud();
@@ -1046,7 +1389,7 @@ export class Game {
    * player who says "not now" twice is not asked again.
    */
   private nudgeSignIn(): void {
-    if (!ui.account.value.enabled || ui.account.value.email || this.options.shots || ui.signinNudge.value) return;
+    if (!ui.account.value.enabled || ui.account.value.email || this.options.shots || ui.signinNudge.value || this.challenge) return;
     if (this.nudgeShown || nudgeDismissals() >= 2) return;
     this.nudgeShown = true;
     ui.signinNudge.value = true;
