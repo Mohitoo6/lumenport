@@ -274,6 +274,8 @@ export const ui = {
   /** "Keep your city safe: sign in": shown once the city is worth keeping, or after a local save. */
   signinNudge: signal(false),
   muted: signal(false),
+  /** Volumes, 0..1: everything, and the background ambience. */
+  volumes: signal<{ master: number; ambience: number }>({ master: 0.8, ambience: 0.5 }),
   /** Result of the last menu action, shown in the menu. */
   menuNote: signal(''),
 };
@@ -362,6 +364,7 @@ export interface UiActions {
   /** Loads the city offered by the "Continue" card. */
   resumeCity(): void;
   undo(): void;
+  setVolumes(v: { master?: number; ambience?: number }): void;
   startChallenge(id: string): void;
   /** After a challenge: 'again', 'back' (to the city before) or 'stay'. */
   endChallenge(next: 'again' | 'back' | 'stay'): void;
@@ -417,6 +420,7 @@ export const actions: UiActions = {
   cloudLoad: () => {},
   resumeCity: () => {},
   undo: () => {},
+  setVolumes: () => {},
   startChallenge: () => {},
   endChallenge: () => {},
   adGrant: () => {},

@@ -1980,6 +1980,21 @@ kbd {
   gap: 8px;
 }
 
+/* Volume sliders in the menu */
+.volume {
+  display: grid;
+  grid-template-columns: 1fr 110px 30px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 12px;
+}
+
+.volume output {
+  text-align: right;
+  color: var(--muted);
+}
+
 /* Photo mode */
 .photo-bar {
   position: absolute;

@@ -432,6 +432,11 @@ export class Game {
       ui.muted.value = m;
     };
     ui.muted.value = this.audio.muted;
+    ui.volumes.value = { ...this.audio.volumes };
+    actions.setVolumes = (v) => {
+      this.audio.setVolumes(v);
+      ui.volumes.value = { ...this.audio.volumes };
+    };
     sim.events.on('stateReplaced', () => this.onStateReplaced());
     // Leaving or hiding the tab saves the city, so nothing is lost when a player just closes it.
     if (!this.options.shots) {

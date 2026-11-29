@@ -652,6 +652,23 @@ function Menu(): JSX.Element | null {
         </button>
       </section>
 
+      <section>
+        <label class="check">
+          <input type="checkbox" checked={!ui.muted.value} onChange={(e) => actions.setMuted(!(e.target as HTMLInputElement).checked)} />
+          <span>Sound</span>
+        </label>
+        <label class="volume">
+          <span>Volume</span>
+          <input type="range" min="0" max="100" step="5" value={Math.round(ui.volumes.value.master * 100)} onInput={(e) => actions.setVolumes({ master: Number((e.target as HTMLInputElement).value) / 100 })} />
+          <output>{Math.round(ui.volumes.value.master * 100)}</output>
+        </label>
+        <label class="volume">
+          <span>Background (wind, city, rain)</span>
+          <input type="range" min="0" max="100" step="5" value={Math.round(ui.volumes.value.ambience * 100)} onInput={(e) => actions.setVolumes({ ambience: Number((e.target as HTMLInputElement).value) / 100 })} />
+          <output>{Math.round(ui.volumes.value.ambience * 100)}</output>
+        </label>
+      </section>
+
       <ChallengeList />
 
       <AccountPanel />
@@ -735,12 +752,6 @@ function Menu(): JSX.Element | null {
         </p>
       </section>
 
-      <section>
-        <label class="check">
-          <input type="checkbox" checked={!ui.muted.value} onChange={(e) => actions.setMuted(!(e.target as HTMLInputElement).checked)} />
-          <span>Sound</span>
-        </label>
-      </section>
       {ui.menuNote.value && (
         <p class="menu-status" role="status">
           {ui.menuNote.value}
