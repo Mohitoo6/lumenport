@@ -908,7 +908,7 @@ export class Game {
         text = r.ok ? `Test code accepted: ${HAZARD_NAMES[code.hazard].toLowerCase()} incoming. Watch the alert at the top of the screen.` : `Test code recognised, but: ${r.reason ?? 'not now'}.`;
         break;
       }
-      case 'allClear': {
+      case 'stopHazard': {
         const r = this.sim.apply({ type: 'cancelHazard' });
         ui.hazard.value = null;
         text = r.ok ? 'Test code accepted: all clear.' : 'Test code recognised: nothing is happening right now.';

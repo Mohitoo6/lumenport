@@ -27,7 +27,7 @@ describe('the developer test codes', () => {
 
   it('keep only hashes in the code: three amounts, the other actions, no readable codes', () => {
     expect(CHEAT_CODES.filter((c) => c.amount).map((c) => c.amount)).toEqual([50_000, 100_000, 150_000]);
-    expect(CHEAT_CODES.filter((c) => c.action).map((c) => c.action!.kind)).toEqual(['alongRoad', 'unlockAll', 'hazard', 'hazard', 'hazard', 'hazard', 'hazard', 'allClear']);
+    expect(CHEAT_CODES.filter((c) => c.action).map((c) => c.action!.kind)).toEqual(['alongRoad', 'unlockAll', 'hazard', 'hazard', 'hazard', 'hazard', 'hazard', 'stopHazard']);
     for (const c of CHEAT_CODES) expect(c.hash).toMatch(/^[0-9a-f]{64}$/);
     expect(new Set(CHEAT_CODES.map((c) => c.hash)).size).toBe(CHEAT_CODES.length);
   });

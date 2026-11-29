@@ -15,7 +15,7 @@ export type CheatAction =
   /** Starts a disaster or raid now, to try the defences. */
   | { kind: 'hazard'; hazard: import('../sim/hazards/hazards').HazardKind }
   /** Ends whatever disaster or raid is under way. */
-  | { kind: 'allClear' };
+  | { kind: 'stopHazard' };
 
 export interface CheatCode {
   /** SHA-256 of the salt and the code, in lowercase hex. */
@@ -36,7 +36,7 @@ export const CHEAT_CODES: readonly CheatCode[] = [
   { hash: 'e0f8fc3998ba49edde52885eb981d8682a845ddeebc187ef023e5e0dbcb1361f', action: { kind: 'hazard', hazard: 'fire' } },
   { hash: '0b7d7f7bbcfb7736d3896848c2cf2df1a7f8ba2813f195443a324e619edcdfff', action: { kind: 'hazard', hazard: 'cyclone' } },
   { hash: 'db9643dbeff8c1ad137c226d746cd074b18e716ab9c2ec2a4cabf10c60830bcb', action: { kind: 'hazard', hazard: 'raid' } },
-  { hash: '30292a9cd2c463336c811ef4d61a7871a756005e3e8475e7819f33f4129ea2ed', action: { kind: 'allClear' } },
+  { hash: 'd619eba42363c465243a463fa70f7685193e4d0565d6abd8736c5c5d262d7a86', action: { kind: 'stopHazard' } },
 ];
 
 /** The hash a typed text is compared by, or null when it cannot be a code. */
